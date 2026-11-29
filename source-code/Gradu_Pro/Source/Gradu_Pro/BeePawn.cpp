@@ -13,6 +13,12 @@ ABeePawn::ABeePawn()
  	// Set this pawn to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = false;
 
+    //¹ú ¾×ÅÍ
+    bReplicates = true;
+
+    //¹ú À§Ä¡/È¸Àü
+    SetReplicateMovement(true);
+
     CollisionSphere = CreateDefaultSubobject<USphereComponent>(TEXT("CollisionSphere"));
 
     CollisionSphere->InitSphereRadius(20.0f);
