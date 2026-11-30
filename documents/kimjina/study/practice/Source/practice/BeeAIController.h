@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "AIController.h"
+#include "TimerManager.h"
 #include "BeeAIController.generated.h"
 
 /**
@@ -18,6 +19,9 @@ protected:
 	virtual void OnPossess(APawn* InPawn)override;
     UPROPERTY(EditDefaultsOnly, Category = "Bee|AI")
     TObjectPtr<UBehaviorTree> BeeBehaviorTree;
+    virtual void OnUnPossess() override;
+
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
     // Blackboard 초기화 및 BT 실행
@@ -41,5 +45,9 @@ private:
 
     // 선택 결과를 Blackboard에 전달
     void ApplyDecisionToBlackboard();
+    FTimerHandle DecisionTimerHandle;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Bee|AI", meta = (ClampMin = "0.05"))
+    float DecisionInterval = 0.3f;
 
 };
