@@ -48,18 +48,25 @@ void ABeeAIController::InitializeBlackboardAndBehaviorTree()
     if (!RunBehaviorTree(BeeBehaviorTree))
     {
         UE_LOG(LogTemp, Warning, TEXT("[Bee AI] Failed to start Behavior Tree "));
+
+        return;
     }
 
+    StartDecisionUpdates();
 }
 
 void ABeeAIController::StartDecisionUpdates()
 {
     // Utility 판단을 주기적으로 실행하도록 설정
+    const float Interval = FMath::Max(DecisionInterval, 0.05f);
+
+    GetWorldTimerManager().SetTimer(DecisionTimerHandle,this,&ABeeAIController::UpdateDecision,Interval,true);
 }
 
 void ABeeAIController::StopDecisionUpdates()
 {
     // Utility 판단 갱신 중단
+    GetWorldTimerManager().ClearTimer(DecisionTimerHandle);
 }
 
 void ABeeAIController::UpdateDecision()
@@ -99,4 +106,18 @@ void ABeeAIController::SelectBehavior()
 void ABeeAIController::ApplyDecisionToBlackboard()
 {
     // 선택한 행동과 대상을 Blackboard에 기록
+}
+
+void ABeeAIController::OnUnPossess()
+{
+    StopDecisionUpdates();
+
+    Super::OnUnPossess();
+}
+
+void ABeeAIController::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    StopDecisionUpdates();
+
+    Super::EndPlay(EndPlayReason);
 }
