@@ -103,7 +103,7 @@ void ABeeAIController::GatherDecisionContext()
 
     const FVector BeeLocation = BeePawn->GetActorLocation();
 
-    double ClosestDistanceSquared = FMath::Square(static_cast<double>(HoneyDetectRange));
+    const double DetectRangeSquared = FMath::Square(static_cast<double>(HoneyDetectRange));
 
     for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
     {
@@ -119,13 +119,13 @@ void ABeeAIController::GatherDecisionContext()
         const double DistanceSquared = FVector::DistSquared(BeeLocation,PlayerPawn->GetActorLocation()
         );
 
-        if (DistanceSquared > ClosestDistanceSquared)
+        if (DistanceSquared <= DetectRangeSquared)
         {
-            continue;
+            DetectedHoneyPlayer = PlayerPawn;
         }
 
-        ClosestDistanceSquared = DistanceSquared;
-        DetectedHoneyPlayer = PlayerPawn;
+        break;
+        
     }
 }
 
