@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "AIController.h"
 #include "TimerManager.h"
+#include "UtilityAITypes.h"
 #include "BeeAIController.generated.h"
 
 /**
@@ -49,5 +50,22 @@ private:
 
     UPROPERTY(EditDefaultsOnly, Category = "Bee|AI", meta = (ClampMin = "0.05"))
     float DecisionInterval = 0.3f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Bee|Detection", meta = (ClampMin = "0.0"))
+    float HoneyDetectRange = 1000.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Bee|Utility")
+    float WanderScore = 10.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Bee|Utility")
+    float ApproachHoneyScore = 100.0f;
+
+    TWeakObjectPtr<APawn> DetectedHoneyPlayer;
+
+    TArray<FUtilityActionCandidate> UtilityCandidates;
+
+    FName SelectedAction = NAME_None;
+
+    bool IsCarryingHoney(const APawn* PlayerPawn) const;
 
 };
