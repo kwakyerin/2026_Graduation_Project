@@ -453,6 +453,11 @@ void AGradu_ProCharacter::Server_InteractCargo_Implementation()
 		break;
 	}
 }
+//플레이어의 꿀통 소지 여부 
+bool AGradu_ProCharacter::IsCarryingHoney() const
+{
+	return IsValid(CarriedCargo) && CarriedCargo->ActorHasTag(FName(TEXT("Honey")));
+}
 
 //여기서부터 발사체 설정
 void AGradu_ProCharacter::Fire()
@@ -460,25 +465,43 @@ void AGradu_ProCharacter::Fire()
 	//화물 운반 중 발사 금지
 	if (CarriedCargo != nullptr)
 	{
-		UE_LOG(LogTemp, Warning,TEXT("[%s] Fire Blocked - Carrying Cargo"),HasAuthority() ? TEXT("SERVER") : TEXT("CLIENT"));
+		//UE_LOG(LogTemp, Warning,TEXT("[%s] Fire Blocked - Carrying Cargo"),HasAuthority() ? TEXT("SERVER") : TEXT("CLIENT"));
 		return;
 	}
 
 	//카메라 위치/회전값 가져오기
 	FVector CameraLocation = FollowCamera->GetComponentLocation();
-	FRotator CameraRotation = FollowCamera->GetComponentRotation();
 
 	//카메라 바라보는 방향
-	FVector FireDirection = FollowCamera->GetForwardVector();
+	FVector CameraForward = FollowCamera->GetForwardVector();
+	FVector TraceEnd =CameraLocation + CameraForward * 10000.0f;
 
-	//발사 끝부분 높이 조정
+	FHitResult HitResult;
+
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(this);
+
+	//카메라 방향으로 충돌 검사
+	bool bHit = GetWorld()->LineTraceSingleByChannel(HitResult,CameraLocation,TraceEnd,ECC_Visibility,QueryParams
+	);
+
+	//충돌 지점 또는 최대 탐색 지점
+	FVector TargetLocation = bHit ? HitResult.ImpactPoint : TraceEnd;
+
+	//디버그선(조준 방향)
+	DrawDebugLine(GetWorld(),CameraLocation,TargetLocation,FColor::Green,false,3.0f,0,1.0f);
+
+	//디버그 구
+	DrawDebugSphere(GetWorld(),TargetLocation,10.0f,12,FColor::Red,false,3.0f);
+
+	//기존 발사 방식 유지
+	FVector FireDirection = CameraForward;
 	FireDirection.Z += 0.05f;
 
-	//서버에 발사 방향 전달
-	Server_Fire(FireDirection.GetSafeNormal());
+	Server_Fire(TargetLocation);
 }
 
-void AGradu_ProCharacter::Server_Fire_Implementation(FVector_NetQuantizeNormal FireDirection)
+void AGradu_ProCharacter::Server_Fire_Implementation(FVector_NetQuantize TargetLocation)
 {
 	// 화물 운반 중 발사 불가능
 	if (CarriedCargo != nullptr)
@@ -495,8 +518,11 @@ void AGradu_ProCharacter::Server_Fire_Implementation(FVector_NetQuantizeNormal F
 	FVector SpawnLocation =GetActorLocation()+ GetActorForwardVector() * 80.0f+ GetActorRightVector() * 35.0f
 		+ FVector(0.0f, 0.0f, 70.0f);
 
-	//카메라 방향을 발사체 회전값으로 변환
-	FRotator SpawnRotation = FVector(FireDirection).Rotation();
+	//발사체 생성 위치에서 목표 지점까지 방향 계산
+	FVector FireDirection =(FVector(TargetLocation) - SpawnLocation).GetSafeNormal();
+
+	//발사 방향 회전값으로 변환
+	FRotator SpawnRotation = FireDirection.Rotation();
 
 	//발사체 생성
 	FActorSpawnParameters SpawnParams;
