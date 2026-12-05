@@ -453,6 +453,11 @@ void AGradu_ProCharacter::Server_InteractCargo_Implementation()
 		break;
 	}
 }
+//플레이어의 꿀통 소지 여부 
+bool AGradu_ProCharacter::IsCarryingHoney() const
+{
+	return IsValid(CarriedCargo) && CarriedCargo->ActorHasTag(FName(TEXT("Honey")));
+}
 
 //여기서부터 발사체 설정
 void AGradu_ProCharacter::Fire()

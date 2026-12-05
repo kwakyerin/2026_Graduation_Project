@@ -78,6 +78,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Cargo")
 	void InteractCargo();
 
+	//플레이어의 꿀통 소지 여부
+	bool IsCarryingHoney() const;
+
 	//서버에서 화물 집기 및 내려놓기 처리
 	UFUNCTION(Server, Reliable)
 	void Server_InteractCargo();
