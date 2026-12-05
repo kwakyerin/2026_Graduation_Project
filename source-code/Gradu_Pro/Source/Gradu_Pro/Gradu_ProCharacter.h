@@ -172,7 +172,7 @@ public:
 
 	// 서버에 발사 요청
 	UFUNCTION(Server, Reliable)
-	void Server_Fire(FVector_NetQuantizeNormal FireDirection);
+	void Server_Fire(FVector_NetQuantize TargetLocation);
 
 	//여기서부터 에임 관리
 public:
