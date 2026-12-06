@@ -30,6 +30,10 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bee")
 	UFloatingPawnMovement* FlightMovement;
 
+	//HP 처리
+	virtual float TakeDamage(float DamageAmount,struct FDamageEvent const& DamageEvent,AController* EventInstigator,
+		AActor* DamageCauser) override;
+
 protected:
 
 	//벌 최대 체력
