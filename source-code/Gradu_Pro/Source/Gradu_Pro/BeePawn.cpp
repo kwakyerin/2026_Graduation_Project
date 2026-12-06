@@ -15,7 +15,7 @@ ABeePawn::ABeePawn()
 	PrimaryActorTick.bCanEverTick = true;
 
     //1초마다 로그 실행
-    PrimaryActorTick.TickInterval = 0.1f;
+    PrimaryActorTick.TickInterval = 1.0f;
 
     //벌 액터
     bReplicates =true;

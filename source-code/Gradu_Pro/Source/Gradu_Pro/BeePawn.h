@@ -1,5 +1,5 @@
 // Fill out your copyright notice in the Description page of Project Settings.
-
+//벌 hp 추가작업함
 #pragma once
 
 #include "CoreMinimal.h"
@@ -31,6 +31,15 @@ public:
 	UFloatingPawnMovement* FlightMovement;
 
 protected:
+
+	//벌 최대 체력
+	UPROPERTY(EditDefaultsOnly, Category = "Bee|Health")
+	float MaxHealth = 100.0f;
+
+	//벌 현재 체력
+	UPROPERTY(VisibleAnywhere, Category = "Bee|Health")
+	float CurrentHealth;
+
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
