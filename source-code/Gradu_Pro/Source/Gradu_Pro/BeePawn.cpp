@@ -67,6 +67,13 @@ float ABeePawn::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, 
     //피격 후 체력 확인
     UE_LOG(LogTemp, Warning,TEXT("[SERVER][BEE] Damage=%.1f | HP=%.1f"),ActualDamage, CurrentHealth);
 
+    //hp 0일때 사라짐
+    if (CurrentHealth <= 0.0f)
+    {
+        UE_LOG(LogTemp, Warning,TEXT("[SERVER][BEE] Dead : %s"), *GetName());
+        Destroy();
+    }
+
     return ActualDamage;
 }
 
