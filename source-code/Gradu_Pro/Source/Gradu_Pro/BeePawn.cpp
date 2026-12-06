@@ -52,7 +52,22 @@ ABeePawn::ABeePawn()
 
 float ABeePawn::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
-    return 0.0f;
+    //서버에서 데미지처리
+    if (!HasAuthority())
+    {
+        return 0.0f;
+    }
+
+    //부모 클래스 데미지 처리
+    float ActualDamage = Super::TakeDamage(DamageAmount,DamageEvent,EventInstigator,DamageCauser);
+
+    //현재 체력 감소
+    CurrentHealth = FMath::Clamp(CurrentHealth - ActualDamage,0.0f,MaxHealth);
+
+    //피격 후 체력 확인
+    UE_LOG(LogTemp, Warning,TEXT("[SERVER][BEE] Damage=%.1f | HP=%.1f"),ActualDamage, CurrentHealth);
+
+    return ActualDamage;
 }
 
 // Called when the game starts or when spawned
