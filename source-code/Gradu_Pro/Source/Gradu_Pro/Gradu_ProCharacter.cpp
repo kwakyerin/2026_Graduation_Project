@@ -489,7 +489,7 @@ void AGradu_ProCharacter::Fire()
 	FVector TargetLocation = bHit ? HitResult.ImpactPoint : TraceEnd;
 
 	//디버그선(조준 방향)
-	DrawDebugLine(GetWorld(),CameraLocation,TargetLocation,FColor::Green,false,3.0f,0,1.0f);
+	//DrawDebugLine(GetWorld(),CameraLocation,TargetLocation,FColor::Green,false,3.0f,0,1.0f);
 
 	//디버그 구
 	DrawDebugSphere(GetWorld(),TargetLocation,10.0f,12,FColor::Red,false,3.0f);

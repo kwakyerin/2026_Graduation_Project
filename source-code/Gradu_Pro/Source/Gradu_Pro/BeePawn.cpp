@@ -54,6 +54,13 @@ ABeePawn::ABeePawn()
 void ABeePawn::BeginPlay()
 {
 	Super::BeginPlay();
+
+    //서버에서 체력 초기화하기
+    if (HasAuthority())
+    {
+        CurrentHealth = MaxHealth;
+        UE_LOG(LogTemp, Warning,TEXT("[SERVER][BEE] Name=%s | HP=%.1f/%.1f"),*GetName(),CurrentHealth,MaxHealth);
+    }
 	
 }
 
@@ -67,21 +74,11 @@ void ABeePawn::Tick(float DeltaTime)
     if (!GameState)
         return;
 
-    /*UE_LOG(LogTemp, Warning,TEXT("[%s] Bee=%s | Location=%s | Rotation=%s"),HasAuthority() ? TEXT("SERVER") : TEXT("CLIENT"),
-        *GetName(),*GetActorLocation().ToString(),*GetActorRotation().ToString());*/
-
-        // 서버 기준 시간
+    //서버 기준 시간
     float ServerTime = GameState->GetServerWorldTimeSeconds();
 
-    UE_LOG(LogTemp, Warning,TEXT("[%s] Time=%.3f | Bee=%s | Location=%s | Rotation=%s"),GetNetMode() == NM_Client ? TEXT("CLIENT") : TEXT("SERVER"),
-        GetWorld()->GetTimeSeconds(),*GetName(),*GetActorLocation().ToString(),*GetActorRotation().ToString());
-
-   /* UE_LOG(LogTemp, Warning,
-        TEXT("[%s] LocalTime=%.3f | ServerTime=%.3f"),
-        GetNetMode() == NM_Client ? TEXT("CLIENT") : TEXT("SERVER"),
-        GetWorld()->GetTimeSeconds(),
-        GameState->GetServerWorldTimeSeconds()
-    );*/
+   /* UE_LOG(LogTemp, Warning,TEXT("[%s] Time=%.3f | Bee=%s | Location=%s | Rotation=%s"),GetNetMode() == NM_Client ? TEXT("CLIENT") : TEXT("SERVER"),
+        GetWorld()->GetTimeSeconds(),*GetName(),*GetActorLocation().ToString(),*GetActorRotation().ToString());*/
 }
 
 // Called to bind functionality to input
