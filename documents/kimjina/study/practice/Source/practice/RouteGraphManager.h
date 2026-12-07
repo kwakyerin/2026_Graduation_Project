@@ -68,8 +68,17 @@ struct FRoutePathResult
 
 struct FRouteEntryState
 {
-    int32 CurrentNodeIndex = INDEX_NONE;
-    int32 PreviousNodeIndex = INDEX_NONE;
+    // 진행 기준으로 사용할 경로의 원본 노드 목록
+    TArray<TWeakObjectPtr<ARouteNodeActor>> ActiveNodes;
+
+    // ActiveNodes에서 다음 목표가 있는 위치
+    int32 NextNodePosition = 0;
+
+    // 이미 도착해서 지나간 노드 목록
+    TSet<TWeakObjectPtr<ARouteNodeActor>> PassedNodes;
+
+    // 진행 기준 경로가 저장되어 있는지
+    bool bHasRoute = false;
 };
 
 UCLASS()
