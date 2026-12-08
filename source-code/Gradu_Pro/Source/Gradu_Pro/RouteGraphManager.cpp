@@ -242,3 +242,7 @@ bool ARouteGraphManager::ExpandGraphEdgesWithNavigation(ACharacter* Player)
 {
 	return RouteNavigationBuilder::Expand(this,Player,Nodes,Edges);
 }
+
+void ARouteGraphManager::UpdateRouteProgress(ACharacter* Player) {
+
+}

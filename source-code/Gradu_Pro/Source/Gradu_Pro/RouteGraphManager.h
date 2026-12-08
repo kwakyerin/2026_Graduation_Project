@@ -10,6 +10,15 @@
 class ARouteNodeActor;
 class ACharacter;
 
+struct FRouteEntryState
+{
+    // 이미 통과한 노드들
+    TSet<TWeakObjectPtr<ARouteNodeActor>> PassedNodes;
+
+    // 마지막으로 이동하던 방향
+    FVector LastMoveDirection = FVector::ZeroVector;
+};
+
 UCLASS()
 class GRADU_PRO_API ARouteGraphManager : public AActor
 {
@@ -56,6 +65,23 @@ public:
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
     FRoutePathResult FindPathAStarInternal(int32 StartIndex, int32 GoalIndex, const TSet<int32>& ExcludedNodes, const TSet<int32>& ExcludedEdges);
+
+    // 일반 노드의 도착·통과 판정 범위
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Route Graph",
+        meta = (ClampMin = "1.0"))
+    float NodeReachRadius = 100.0f;
+
+    // 목적지에 실제 도착했다고 판단하는 범위
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Route Graph",
+        meta = (ClampMin = "1.0"))
+    float GoalArrivalRadius = 50.0f;
+
 private:
     bool ExpandGraphEdgesWithNavigation(ACharacter* Player);
+
+    // 각 캐릭터의 통과 기록과 이동 방향을 따로 보관
+    TMap<TWeakObjectPtr<ACharacter>, FRouteEntryState> PlayerEntryStates;
+
+    // 전달받은 캐릭터의 이동 방향과 통과 기록 갱신
+    void UpdateRouteProgress(ACharacter* Player);
 };
