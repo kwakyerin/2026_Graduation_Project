@@ -18,6 +18,13 @@ public:
 	// Sets default values for this actor's properties
 	ACargoActor();
 
+	//화물 운반 상태 확인
+	UFUNCTION(BlueprintPure, Category = "Cargo")
+	bool IsCarried() const
+	{
+		return bIsCarried;
+	}
+
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
@@ -46,5 +53,7 @@ public:
 
 	//화물 물리적 설정
 	void SetCargoPhysicsEnabled(bool bEnabled);
+
+
 
 };
