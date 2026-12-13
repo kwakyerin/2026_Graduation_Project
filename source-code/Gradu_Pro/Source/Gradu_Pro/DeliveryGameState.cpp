@@ -14,7 +14,7 @@ void ADeliveryGameState::AddDeliveredCount()
 
 	DeliveredCount++;
 
-	UE_LOG(LogTemp, Warning, TEXT("배송완료 갯수 : %d"), DeliveredCount);
+	UE_LOG(LogTemp, Warning, TEXT("Delivered Count : %d"), DeliveredCount);
 }
 
 void ADeliveryGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const

@@ -10,7 +10,7 @@
  * 
  */
 UCLASS()
-class GRADU_PRO_API ADeliveryGameState : public AGameState
+class GRADU_PRO_API ADeliveryGameState : public AGameStateBase
 {
 	GENERATED_BODY()
 public:
