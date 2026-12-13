@@ -1,7 +1,7 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "DeliveryGameState.h"
+#include "Net/UnrealNetwork.h"
 
 //배송완료 갯수 1증가
 void ADeliveryGameState::AddDeliveredCount()
@@ -15,4 +15,12 @@ void ADeliveryGameState::AddDeliveredCount()
 	DeliveredCount++;
 
 	UE_LOG(LogTemp, Warning, TEXT("배송완료 갯수 : %d"), DeliveredCount);
+}
+
+void ADeliveryGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	//배송완료 갯수 복제 등록
+	DOREPLIFETIME(ADeliveryGameState, DeliveredCount);
 }

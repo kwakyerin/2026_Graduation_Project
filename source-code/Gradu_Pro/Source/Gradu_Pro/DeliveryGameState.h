@@ -25,9 +25,14 @@ public:
 		return DeliveredCount;
 	}
 
+
+
+	//복제할 변수 등록
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
 private:
 	//배송완료 갯수 저장(누적)
-	UPROPERTY()
+	UPROPERTY(Replicated)
 	int32 DeliveredCount = 0;
 	
 };
