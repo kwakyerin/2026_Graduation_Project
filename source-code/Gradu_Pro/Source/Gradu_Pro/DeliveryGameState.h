@@ -13,5 +13,21 @@ UCLASS()
 class GRADU_PRO_API ADeliveryGameState : public AGameState
 {
 	GENERATED_BODY()
+public:
+	//배송완료 갯수 1증가
+	UFUNCTION(BlueprintCallable, Category = "Delivery")
+	void AddDeliveredCount();
+
+	//배송완료 갯수 반환
+	UFUNCTION(BlueprintPure, Category = "Delivery")
+	int32 GetDeliveredCount() const
+	{
+		return DeliveredCount;
+	}
+
+private:
+	//배송완료 갯수 저장(누적)
+	UPROPERTY()
+	int32 DeliveredCount = 0;
 	
 };

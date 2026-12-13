@@ -3,3 +3,8 @@
 
 #include "DeliveryGameState.h"
 
+//배송완료 갯수 1증가
+void ADeliveryGameState::AddDeliveredCount()
+{
+
+}
