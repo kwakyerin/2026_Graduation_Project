@@ -244,5 +244,63 @@ bool ARouteGraphManager::ExpandGraphEdgesWithNavigation(ACharacter* Player)
 }
 
 void ARouteGraphManager::UpdateRouteProgress(ACharacter* Player) {
+	if (!IsValid(Player))
+		return;
 
+	// 통과 기록은 서버에서 관리
+	if (!Player->HasAuthority())
+		return;
+
+	// 이 캐릭터의 기록을 가져옴
+	// 처음 호출됐다면 새 기록을 만듦
+	FRouteEntryState& State = PlayerEntryStates.FindOrAdd(TWeakObjectPtr<ACharacter>(Player));
+
+	// 점프 방향은 제외하고 수평 이동 방향만 저장
+	FVector MoveDirection = Player->GetVelocity();
+	MoveDirection.Z = 0.0f;
+
+	if (!MoveDirection.IsNearlyZero())
+	{
+		State.LastMoveDirection = MoveDirection.GetSafeNormal();
+	}
+
+	const UCapsuleComponent* Capsule = Player->GetCapsuleComponent();
+
+	if (!IsValid(Capsule))
+		return;
+
+	// 캡슐 중심에서 반높이를 빼서 발 위치 계산
+	const FVector FootLocation =
+		Capsule->GetComponentLocation()
+		- FVector(
+			0.0f,
+			0.0f,
+			Capsule->GetScaledCapsuleHalfHeight());
+
+	ARouteNodeActor* ReachedNode = nullptr;
+
+	double ClosestDistanceSquared = FMath::Square(NodeReachRadius);
+
+	for (ARouteNodeActor* NodeActor : NodeActors)
+	{
+		if (!IsValid(NodeActor))
+			continue;
+
+		// Goal은 별도의 도착 반경으로 판단
+		if (NodeActor == GoalNodeActor)
+			continue;
+
+		const double DistanceSquared = FVector::DistSquared(FootLocation,NodeActor->GetActorLocation());
+
+		if (DistanceSquared <= ClosestDistanceSquared)
+		{
+			ClosestDistanceSquared = DistanceSquared;
+			ReachedNode = NodeActor;
+		}
+	}
+
+	if (!IsValid(ReachedNode))
+		return;
+
+	State.PassedNodes.Add(TWeakObjectPtr<ARouteNodeActor>(ReachedNode));
 }
