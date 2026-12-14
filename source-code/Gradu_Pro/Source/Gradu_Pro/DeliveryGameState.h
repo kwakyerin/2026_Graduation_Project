@@ -53,7 +53,7 @@ private:
 	UFUNCTION()
 	void OnRep_DeliveredCount();
 
-	//목표 배송 갯수
+	//목표 배송 갯수(현재=1개)
 	UPROPERTY(EditDefaultsOnly, Replicated, Category = "Delivery")
 	int32 TargetDeliveryCount = 1;
 

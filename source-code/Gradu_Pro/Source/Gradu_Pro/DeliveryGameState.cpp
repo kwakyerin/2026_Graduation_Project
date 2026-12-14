@@ -21,8 +21,9 @@ void ADeliveryGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	//배송완료 갯수 복제 등록
+	//배송완료 갯수+목표 배송량 복제 등록
 	DOREPLIFETIME(ADeliveryGameState, DeliveredCount);
+	DOREPLIFETIME(ADeliveryGameState, TargetDeliveryCount);
 }
 
 void ADeliveryGameState::OnRep_DeliveredCount()
