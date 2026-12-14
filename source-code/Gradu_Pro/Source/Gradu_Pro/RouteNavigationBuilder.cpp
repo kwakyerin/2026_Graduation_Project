@@ -21,9 +21,6 @@ bool RouteNavigationBuilder::Expand(UObject* WorldContextObject,ACharacter* Play
 
 	const int32 OriginalNodeCount = Nodes.Num();
 
-	TArray<bool> Projected;
-	Projected.Init(false, OriginalNodeCount);
-
 	// 모든 원래 노드의 좌표를 먼저 NavMesh에 맞춤.
 	// 현재처럼 바닥 위에 배치된 노드를 위한 투영 범위.
 	// 액터 위치는 변경하지 않고 런타임 그래프 좌표만 변경.
@@ -31,6 +28,10 @@ bool RouteNavigationBuilder::Expand(UObject* WorldContextObject,ACharacter* Play
 
 	for (int32 i = 0; i < OriginalNodeCount; ++i)
 	{
+		if (Nodes[i].bOnNavigation)
+		{
+			continue;
+		}
 		FNavLocation NavLocation;
 
 		if (!NavSys->ProjectPointToNavigation(Nodes[i].WorldLocation, NavLocation, ProjectionExtent, &AgentProps))
@@ -41,7 +42,7 @@ bool RouteNavigationBuilder::Expand(UObject* WorldContextObject,ACharacter* Play
 		}
 
 		Nodes[i].WorldLocation = NavLocation.Location;
-		Projected[i] = true;
+		Nodes[i].bOnNavigation = true;
 	}
 
 	// 기존 직선 간선을 보관하고, 출력 간선은 새로 구성.
@@ -53,8 +54,10 @@ bool RouteNavigationBuilder::Expand(UObject* WorldContextObject,ACharacter* Play
 		const int32 From = Original.FromNodeIndex;
 		const int32 To = Original.ToNodeIndex;
 
-		if (!Original.bTraversable || !Projected.IsValidIndex(From) || !Projected.IsValidIndex(To) || !Projected[From] ||
-			!Projected[To])
+		if (!Original.bTraversable || From < 0 || From >= OriginalNodeCount ||
+			To < 0 || To >= OriginalNodeCount ||
+			!Nodes[From].bOnNavigation ||
+			!Nodes[To].bOnNavigation)
 		{
 			continue;
 		}
@@ -93,6 +96,7 @@ bool RouteNavigationBuilder::Expand(UObject* WorldContextObject,ACharacter* Play
 			{
 				FRouteNode Corner;
 				Corner.WorldLocation = Points[i];
+				Corner.bOnNavigation = true;
 				NextIndex = Nodes.Add(Corner);
 			}
 

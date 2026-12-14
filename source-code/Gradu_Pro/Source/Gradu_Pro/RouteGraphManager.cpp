@@ -12,6 +12,11 @@
 #include "Components/CapsuleComponent.h"
 #include "Kismet/GameplayStatics.h"
 
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+
+#include "NavigationSystem.h"
+#include "NavigationPath.h"
 // Sets default values
 ARouteGraphManager::ARouteGraphManager()
 {
@@ -36,7 +41,32 @@ void ARouteGraphManager::BeginPlay()
 void ARouteGraphManager::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	UWorld* World = GetWorld();
 
+	// 이동 기록은 서버에서 관리
+	if (!World || World->GetNetMode() == NM_Client)
+	{
+		return;
+	}
+
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		APlayerController* Controller = It->Get();
+
+		if (!IsValid(Controller))
+		{
+			continue;
+		}
+
+		ACharacter* Player = Cast<ACharacter>(Controller->GetPawn());
+
+		if (!IsValid(Player))
+		{
+			continue;
+		}
+
+		UpdateRouteProgress(Player);
+	}
 }
 FRoutePathResult ARouteGraphManager::FindPathAStar(int32 StartIndex,int32 GoalIndex)
 {
@@ -99,6 +129,10 @@ void ARouteGraphManager::BuildGraphFromActors()
 			Edge.MoveSpeed = Speed;
 			Edge.bTraversable = true;
 
+			// 확장 이후에도 원래 연결을 알 수 있도록 저장
+			Edge.OriginalFromNodeIndex = From;
+			Edge.OriginalToNodeIndex = To;
+
 			Edges.Add(Edge);
 		};
 
@@ -116,8 +150,7 @@ void ARouteGraphManager::BuildGraphFromActors()
 				continue;
 			}
 
-			const int32 ToIndex =
-				NodeActors.IndexOfByKey(Connection.TargetNode);
+			const int32 ToIndex = NodeActors.IndexOfByKey(Connection.TargetNode);
 
 			if (ToIndex == INDEX_NONE || ToIndex == FromIndex)
 			{
@@ -150,53 +183,47 @@ void ARouteGraphManager::BuildGraphFromActors()
 
 TArray<FRoutePathResult> ARouteGraphManager::FindRoutes(ACharacter* Player,int32 K)
 {
-	BuildGraphFromActors();
-
-	if (!IsValid(StartNodeActor) || !IsValid(GoalNodeActor)|| !IsValid(GoalNodeActor))
+	if (!IsValid(Player) || !Player->HasAuthority() || !IsValid(GoalNodeActor) || K <= 0)
 	{
-		return TArray<FRoutePathResult>();
+		return {};
 	}
 
-	const int32 StartIndex = AddPlayerStartNode(Player);
-		
+	BuildGraphFromActors();
 
-	const int32 GoalIndex =NodeActors.IndexOfByKey(GoalNodeActor);
-
-	if (!Nodes.IsValidIndex(StartIndex) || !Nodes.IsValidIndex(GoalIndex))
+	if (Nodes.Num() != NodeActors.Num())
 	{
-		return TArray<FRoutePathResult>();
+		return {};
 	}
 
 	if (!ExpandGraphEdgesWithNavigation(Player))
 	{
 		return {};
 	}
+	const int32 StartIndex = AddPlayerStartNode(Player);
+	const int32 GoalIndex = NodeActors.IndexOfByKey(GoalNodeActor);
 
+	if (!Nodes.IsValidIndex(StartIndex) || !Nodes.IsValidIndex(GoalIndex))
+	{
+		return {};
+	}
 	return yenPathfinder::FindPaths(*this, StartIndex, GoalIndex, K);
 }
 
 int32 ARouteGraphManager::AddPlayerStartNode(ACharacter* Player)
 {
-	// 플레이어와 연결할 노드 확인
-	if (!IsValid(Player) || !IsValid(StartNodeActor))
-	{
-		UE_LOG(LogTemp, Warning,
-			TEXT("[Graph] Player or StartNodeActor is missing."));
+	if (!IsValid(Player) || Nodes.Num() < NodeActors.Num())
 		return INDEX_NONE;
-	}
 
-	// StartNodeActor가 그래프에서 몇 번째 노드인지 확인
-	const int32 EntryIndex = NodeActors.IndexOfByKey(StartNodeActor);
-
-	if (!Nodes.IsValidIndex(EntryIndex))
-	{
-		UE_LOG(LogTemp, Warning,
-			TEXT("[Graph] Entry node is invalid."));
-		return INDEX_NONE;
-	}
-
-	// 발밑 위치 계산
 	const UCapsuleComponent* Capsule = Player->GetCapsuleComponent();
+
+	UNavigationSystemV1* NavSys = UNavigationSystemV1::GetNavigationSystem(this);
+
+	if (!IsValid(Capsule) || !NavSys)
+		return INDEX_NONE;
+
+	UpdateRouteProgress(Player);
+
+	FRouteEntryState& State = PlayerEntryStates.FindOrAdd(TWeakObjectPtr<ACharacter>(Player));
 
 	const FVector FootLocation =
 		Capsule->GetComponentLocation()
@@ -204,38 +231,259 @@ int32 ARouteGraphManager::AddPlayerStartNode(ACharacter* Player)
 			0.0f,
 			0.0f,
 			Capsule->GetScaledCapsuleHalfHeight());
+	const FNavAgentProperties& AgentProps = Player->GetNavAgentPropertiesRef();
 
-	// 연결 구간의 이동속도
-	const float MoveSpeed =
-		Player->GetCharacterMovement()->MaxWalkSpeed;
+	FNavLocation Location;
 
-	if (!FMath::IsFinite(MoveSpeed) || MoveSpeed <= 0.0f)
+	if (!NavSys->ProjectPointToNavigation(FootLocation,Location,FVector(10.0f, 10.0f, 100.0f),&AgentProps))
 	{
 		return INDEX_NONE;
 	}
 
-	// 발밑 위치를 새 노드로 추가
+	const FVector PlayerLocation = Location.Location;
+	const int32 GoalIndex = NodeActors.IndexOfByKey(GoalNodeActor);
+
+	if (!Nodes.IsValidIndex(GoalIndex) || !Nodes[GoalIndex].bOnNavigation)
+	{
+		return INDEX_NONE;
+	}
+
+	if (FVector::DistSquared(PlayerLocation, Nodes[GoalIndex].WorldLocation)<= FMath::Square(GoalArrivalRadius))
+	{
+		return GoalIndex;
+	}
+	// 일반 노드의 도착 범위 안인지 확인
+	int32 JunctionIndex = INDEX_NONE;
+	double ClosestDistanceSquared = FMath::Square(NodeReachRadius);
+
+	for (int32 i = 0; i < NodeActors.Num(); ++i)
+	{
+		if (i == GoalIndex || !Nodes[i].bOnNavigation)
+			continue;
+
+		const double DistanceSquared = FVector::DistSquared(PlayerLocation, Nodes[i].WorldLocation);
+
+		if (DistanceSquared <= ClosestDistanceSquared)
+		{
+			ClosestDistanceSquared = DistanceSquared;
+			JunctionIndex = i;
+		}
+	}
+
+	const bool bAtJunction = JunctionIndex != INDEX_NONE;
+
+	struct FEntryCandidate
+	{
+		int32 FromIndex = INDEX_NONE;
+		int32 ToIndex = INDEX_NONE;
+		float MoveSpeed = 0.0f;
+		double JoinLength = 0.0;
+	};
+
+	TArray<FEntryCandidate> Candidates;
+	// 기존 선분들을 원래 연결별로 묶어서 검사
+	for (int32 Begin = 0; Begin < Edges.Num();)
+	{
+		const int32 From = Edges[Begin].OriginalFromNodeIndex;
+		const int32 To = Edges[Begin].OriginalToNodeIndex;
+
+		int32 End = Begin + 1;
+
+		while (End < Edges.Num() && Edges[End].OriginalFromNodeIndex == From && Edges[End].OriginalToNodeIndex == To)
+		{
+			++End;
+		}
+		const int32 GroupBegin = Begin;
+		Begin = End;
+
+		if (!NodeActors.IsValidIndex(From) || !NodeActors.IsValidIndex(To) || From == GoalIndex)
+		{
+			continue;
+		}
+
+		if (bAtJunction && From != JunctionIndex)
+			continue;
+
+		if (To != GoalIndex && State.PassedNodes.Contains(TWeakObjectPtr<ARouteNodeActor>(NodeActors[To])))
+		{
+			continue;
+		}
+
+		FEntryCandidate Candidate;
+		Candidate.FromIndex = From;
+		Candidate.ToIndex = To;
+		Candidate.MoveSpeed = Edges[GroupBegin].MoveSpeed;
+
+		// 노드 사이에서는 가장 가까운 경로 구간 확인
+		if (!bAtJunction)
+		{
+			int32 BestSegment = INDEX_NONE;
+			double BestDistanceSquared = TNumericLimits<double>::Max();
+			FVector JoinPoint = FVector::ZeroVector;
+
+			for (int32 i = GroupBegin; i < End; ++i)
+			{
+				const FRouteEdge& Edge = Edges[i];
+
+				const FVector& Start = Nodes[Edge.FromNodeIndex].WorldLocation;
+
+				const FVector& Finish = Nodes[Edge.ToNodeIndex].WorldLocation;
+
+				if (FVector::DistSquared(Start, Finish) <= 1.0)
+					continue;
+
+				const FVector Point = FMath::ClosestPointOnSegment(PlayerLocation, Start, Finish);
+
+				const double DistanceSquared = FVector::DistSquared(PlayerLocation, Point);
+
+				if (DistanceSquared < BestDistanceSquared)
+				{
+					BestDistanceSquared = DistanceSquared;
+					BestSegment = i;
+					JoinPoint = Point;
+				}
+			}
+
+			if (BestSegment == INDEX_NONE)
+				continue;
+
+			const FRouteEdge& Selected = Edges[BestSegment];
+			Candidate.MoveSpeed = Selected.MoveSpeed;
+
+			const FVector Direction =(Nodes[Selected.ToNodeIndex].WorldLocation -Nodes[Selected.FromNodeIndex].WorldLocation)
+				.GetSafeNormal();
+
+			const bool bFromPassed = State.PassedNodes.Contains(TWeakObjectPtr<ARouteNodeActor>(NodeActors[From]));
+
+			if (!bFromPassed &&To != GoalIndex && !State.LastMoveDirection.IsNearlyZero() &&
+				FVector::DotProduct(State.LastMoveDirection, Direction) < -0.1)
+			{
+				continue;
+			}
+
+			// 벽 등을 고려한 실제 합류 거리 확인
+			if (!PlayerLocation.Equals(JoinPoint, 1.0f))
+			{
+				UNavigationPath* Path =UNavigationSystemV1::FindPathToLocationSynchronously(this, PlayerLocation, JoinPoint, Player);
+
+				if (!IsValid(Path) ||!Path->IsValid() ||Path->IsPartial() ||Path->PathPoints.Num() < 2)
+				{
+					continue;
+				}
+
+				if (!Path->PathPoints[0].Equals(PlayerLocation, 10.0f) ||!Path->PathPoints.Last().Equals(JoinPoint, 10.0f))
+				{
+					continue;
+				}
+
+				Candidate.JoinLength = Path->GetPathLength();
+			}
+		}
+
+		if (!FMath::IsFinite(Candidate.MoveSpeed) ||Candidate.MoveSpeed <= 0.0f ||!FMath::IsFinite(Candidate.JoinLength))
+		{
+			continue;
+		}
+
+		Candidates.Add(Candidate);
+	}
+
+	if (Candidates.IsEmpty())
+		return INDEX_NONE;
+
+	// 갈림길에서는 모든 출구 유지
+	// 노드 사이에서는 가장 가까운 구간들만 유지
+	if (!bAtJunction)
+	{
+		double BestJoinLength = TNumericLimits<double>::Max();
+
+		for (const FEntryCandidate& Candidate : Candidates)
+			BestJoinLength = FMath::Min(BestJoinLength, Candidate.JoinLength);
+
+		Candidates.RemoveAll([BestJoinLength](const FEntryCandidate& Candidate)
+			{
+				return Candidate.JoinLength > BestJoinLength + 10.0;
+			});
+	}
+
 	FRouteNode PlayerNode;
-	PlayerNode.WorldLocation = FootLocation;
+	PlayerNode.WorldLocation = PlayerLocation;
+	PlayerNode.bOnNavigation = true;
 
-	const int32 PlayerStartIndex = Nodes.Add(PlayerNode);
+	const int32 PlayerIndex = Nodes.Add(PlayerNode);
 
-	// 발밑에서 StartNode로 이어지는 간선 추가
-	FRouteEdge EntryEdge;
-	EntryEdge.FromNodeIndex = PlayerStartIndex;
-	EntryEdge.ToNodeIndex = EntryIndex;
-	EntryEdge.MoveSpeed = MoveSpeed;
-	EntryEdge.bTraversable = true;
+	// 선택 노드까지 직접 연결할 간선 생성
+	TArray<FRouteEdge> EntryEdges;
 
-	Edges.Add(EntryEdge);
+	for (const FEntryCandidate& Candidate : Candidates)
+	{
+		FRouteEdge* Existing = EntryEdges.FindByPredicate([&Candidate](const FRouteEdge& Edge)
+			{
+				return Edge.ToNodeIndex == Candidate.ToIndex;
+			});
 
-	UE_LOG(LogTemp, Warning,
-		TEXT("[Graph] PlayerStart=%d, Entry=%d, Foot=%s"),
-		PlayerStartIndex,
-		EntryIndex,
-		*FootLocation.ToString());
+		if (Existing)
+		{
+			if (Candidate.MoveSpeed > Existing->MoveSpeed)
+			{
+				Existing->MoveSpeed = Candidate.MoveSpeed;
+				Existing->OriginalFromNodeIndex = Candidate.FromIndex;
+			}
 
-	return PlayerStartIndex;
+			continue;
+		}
+
+		FRouteEdge Edge;
+		Edge.FromNodeIndex = PlayerIndex;
+		Edge.ToNodeIndex = Candidate.ToIndex;
+		Edge.MoveSpeed = Candidate.MoveSpeed;
+
+		// 이 진입 연결이 선택된 원본 구간
+		Edge.OriginalFromNodeIndex = Candidate.FromIndex;
+		Edge.OriginalToNodeIndex = Candidate.ToIndex;
+
+		EntryEdges.Add(Edge);
+	}
+
+	// 새 진입 간선만 기존 Builder로 NavMesh 경로 구성
+	if (!RouteNavigationBuilder::Expand(this, Player, Nodes, EntryEdges) ||EntryEdges.IsEmpty())
+	{
+		return INDEX_NONE;
+	}
+
+	TSet<int32> EntryTargets;
+
+	for (const FRouteEdge& Edge : EntryEdges)EntryTargets.Add(Edge.OriginalToNodeIndex);
+
+	TSet<int32> BlockedNodes;
+
+	for (int32 i = 0; i < NodeActors.Num(); ++i)
+	{
+		if (i != GoalIndex &&State.PassedNodes.Contains(TWeakObjectPtr<ARouteNodeActor>(NodeActors[i])))
+		{
+			BlockedNodes.Add(i);
+		}
+	}
+
+	for (const FEntryCandidate& Candidate : Candidates)
+	{
+		if (EntryTargets.Contains(Candidate.ToIndex) &&!EntryTargets.Contains(Candidate.FromIndex))
+		{
+			BlockedNodes.Add(Candidate.FromIndex);
+		}
+	}
+
+	Edges.Append(EntryEdges);
+
+	for (FRouteEdge& Edge : Edges)
+	{
+		if (BlockedNodes.Contains(Edge.FromNodeIndex) || BlockedNodes.Contains(Edge.ToNodeIndex))
+		{
+			Edge.bTraversable = false;
+		}
+	}
+
+	return PlayerIndex;
 }
 
 bool ARouteGraphManager::ExpandGraphEdgesWithNavigation(ACharacter* Player)

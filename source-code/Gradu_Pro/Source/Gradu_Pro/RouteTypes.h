@@ -14,6 +14,10 @@ struct FRouteNode {
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Route")
     FVector WorldLocation = FVector::ZeroVector;
+
+    // NavMesh 투영에 성공한 노드인지
+    UPROPERTY(Transient)
+    bool bOnNavigation = false;
 };
 
 // 두 노드 사이의 이동 구간
@@ -37,6 +41,14 @@ struct FRouteEdge
     // false이면 탐색에서 제외
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Route")
     bool bTraversable = true;
+
+    // NavMesh 확장 전 연결의 출발 노드
+UPROPERTY(Transient)
+int32 OriginalFromNodeIndex = INDEX_NONE;
+
+// NavMesh 확장 전 연결의 도착 노드
+UPROPERTY(Transient)
+int32 OriginalToNodeIndex = INDEX_NONE;
 };
 
 USTRUCT(BlueprintType)
