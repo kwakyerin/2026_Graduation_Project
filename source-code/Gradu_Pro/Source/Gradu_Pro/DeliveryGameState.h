@@ -31,8 +31,12 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 private:
-	//배송완료 갯수 저장(누적)
-	UPROPERTY(Replicated)
+	//배송완료 갯수 저장+동기화(누적)
+	UPROPERTY(ReplicatedUsing = OnRep_DeliveredCount)
 	int32 DeliveredCount = 0;
+
+	//클라 배송완료 갯수 변경시 호출
+	UFUNCTION()
+	void OnRep_DeliveredCount();
 	
 };

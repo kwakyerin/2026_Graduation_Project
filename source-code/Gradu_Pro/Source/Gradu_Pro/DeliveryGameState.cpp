@@ -14,7 +14,7 @@ void ADeliveryGameState::AddDeliveredCount()
 
 	DeliveredCount++;
 
-	UE_LOG(LogTemp, Warning, TEXT("Delivered Count : %d"), DeliveredCount);
+	UE_LOG(LogTemp, Warning,TEXT("[Server] Delivered Count: %d"), DeliveredCount);
 }
 
 void ADeliveryGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -23,4 +23,9 @@ void ADeliveryGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 
 	//배송완료 갯수 복제 등록
 	DOREPLIFETIME(ADeliveryGameState, DeliveredCount);
+}
+
+void ADeliveryGameState::OnRep_DeliveredCount()
+{
+	UE_LOG(LogTemp, Warning,TEXT("[Client] Delivered Count: %d"), DeliveredCount);
 }
