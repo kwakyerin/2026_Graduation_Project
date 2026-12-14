@@ -14,7 +14,14 @@ void ADeliveryGameState::AddDeliveredCount()
 
 	DeliveredCount++;
 
-	UE_LOG(LogTemp, Warning,TEXT("[Server] Delivered Count: %d"), DeliveredCount);
+	//UE_LOG(LogTemp, Warning,TEXT("[Server] Delivered Count: %d"), DeliveredCount);
+	UE_LOG(LogTemp, Warning,TEXT("[Server] Delivered Count: %d / %d"),DeliveredCount, TargetDeliveryCount);
+
+	//목표 배송량 달성 확인
+	if (DeliveredCount == TargetDeliveryCount)
+	{
+		UE_LOG(LogTemp, Warning,TEXT("Delivery Mission Complete!"));
+	}
 }
 
 void ADeliveryGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
