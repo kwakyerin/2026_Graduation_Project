@@ -68,17 +68,13 @@ struct FRoutePathResult
 
 struct FRouteEntryState
 {
-    // 진행 기준으로 사용할 경로의 원본 노드 목록
-    TArray<TWeakObjectPtr<ARouteNodeActor>> ActiveNodes;
-
-    // ActiveNodes에서 다음 목표가 있는 위치
-    int32 NextNodePosition = 0;
-
     // 이미 도착해서 지나간 노드 목록
     TSet<TWeakObjectPtr<ARouteNodeActor>> PassedNodes;
 
-    // 진행 기준 경로가 저장되어 있는지
-    bool bHasRoute = false;
+    // 가장 마지막에 도착한 노드
+    TWeakObjectPtr<ARouteNodeActor> LastPassedNode;
+
+    FVector LastMoveDirection = FVector::ZeroVector;
 };
 
 UCLASS()
@@ -119,6 +115,11 @@ public:
 
     int32 AddPlayerStartNode(ACharacter* Player);//나중에 확장하기 위함
 
+    // 일반 노드의 통과 반경과 별도로 사용하는 실제 Goal 도착 반경
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Route Graph",
+        meta = (ClampMin = "1.0"))
+    float GoalArrivalRadius = 50.0f;
+
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
@@ -127,9 +128,15 @@ public:
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
     FRoutePathResult FindPathAStarInternal(int32 StartIndex, int32 GoalIndex, const TSet<int32>& ExcludedNodes, const TSet<int32>& ExcludedEdges);
+    // 목표 노드의 100cm 안에 들어오면 도착으로 인정
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Route Graph",
+        meta = (ClampMin = "1.0"))
+    float NodeReachRadius = 100.0f;
+
 private:
     float CalculateHeuristic(int32 NodeIndex,int32 GoalIndex,float MaxSpeed) const;
     TMap<TWeakObjectPtr<ACharacter>, FRouteEntryState> PlayerEntryStates;
     bool ExpandGraphEdgesWithNavigation(ACharacter* Player);
-    
+    // 캐릭터가 목표 노드에 도착했는지 확인하고 진행 상태 갱신
+    bool UpdateRouteProgress(ACharacter* Player);
 };
