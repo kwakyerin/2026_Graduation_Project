@@ -15,8 +15,9 @@ struct FRouteEntryState
     // 이미 통과한 노드들
     TSet<TWeakObjectPtr<ARouteNodeActor>> PassedNodes;
 
-    // 마지막으로 이동하던 방향
-    FVector LastMoveDirection = FVector::ZeroVector;
+    // 마지막으로 도착한 노드
+    TWeakObjectPtr<ARouteNodeActor> LastReachedNode;
+
 };
 
 UCLASS()
