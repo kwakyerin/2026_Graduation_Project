@@ -35,5 +35,5 @@ void ADeliveryGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 
 void ADeliveryGameState::OnRep_DeliveredCount()
 {
-	UE_LOG(LogTemp, Warning,TEXT("[Client] Delivered Count: %d"), DeliveredCount);
+	UE_LOG(LogTemp, Warning,TEXT("[Client] Delivered Count: %d / %d"), DeliveredCount, TargetDeliveryCount);
 }
