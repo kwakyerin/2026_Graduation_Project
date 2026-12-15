@@ -272,6 +272,22 @@ int32 ARouteGraphManager::AddPlayerStartNode(ACharacter* Player)
 
 	const bool bAtJunction = JunctionIndex != INDEX_NONE;
 
+	// 현재 노드에 도착했다면 해당 노드를 기준으로 설정
+	if (bAtJunction)
+	{
+		State.LastReachedNode = NodeActors[JunctionIndex];
+
+		State.PassedNodes.Add(
+			TWeakObjectPtr<ARouteNodeActor>(
+				NodeActors[JunctionIndex]));
+	}
+
+	// 마지막으로 도착한 노드의 인덱스
+	const int32 AnchorIndex = bAtJunction
+		? JunctionIndex
+		: NodeActors.IndexOfByKey(
+			State.LastReachedNode.Get());
+
 	struct FEntryCandidate
 	{
 		int32 FromIndex = INDEX_NONE;
@@ -282,7 +298,7 @@ int32 ARouteGraphManager::AddPlayerStartNode(ACharacter* Player)
 
 	TArray<FEntryCandidate> Candidates;
 	// 기존 선분들을 원래 연결별로 묶어서 검사
-	for (int32 Begin = 0; Begin < Edges.Num();)
+	for (int32 Begin = 0; AnchorIndex != INDEX_NONE && Begin < Edges.Num();)
 	{
 		const int32 From = Edges[Begin].OriginalFromNodeIndex;
 		const int32 To = Edges[Begin].OriginalToNodeIndex;
@@ -301,7 +317,7 @@ int32 ARouteGraphManager::AddPlayerStartNode(ACharacter* Player)
 			continue;
 		}
 
-		if (bAtJunction && From != JunctionIndex)
+		if (From != AnchorIndex)
 			continue;
 
 		if (To != GoalIndex && State.PassedNodes.Contains(TWeakObjectPtr<ARouteNodeActor>(NodeActors[To])))
@@ -350,17 +366,6 @@ int32 ARouteGraphManager::AddPlayerStartNode(ACharacter* Player)
 			const FRouteEdge& Selected = Edges[BestSegment];
 			Candidate.MoveSpeed = Selected.MoveSpeed;
 
-			const FVector Direction =(Nodes[Selected.ToNodeIndex].WorldLocation -Nodes[Selected.FromNodeIndex].WorldLocation)
-				.GetSafeNormal();
-
-			const bool bFromPassed = State.PassedNodes.Contains(TWeakObjectPtr<ARouteNodeActor>(NodeActors[From]));
-
-			if (!bFromPassed &&To != GoalIndex && !State.LastMoveDirection.IsNearlyZero() &&
-				FVector::DotProduct(State.LastMoveDirection, Direction) < -0.1)
-			{
-				continue;
-			}
-
 			// 벽 등을 고려한 실제 합류 거리 확인
 			if (!PlayerLocation.Equals(JoinPoint, 1.0f))
 			{
@@ -387,7 +392,29 @@ int32 ARouteGraphManager::AddPlayerStartNode(ACharacter* Player)
 
 		Candidates.Add(Candidate);
 	}
+	// 아직 방문한 노드가 없다면
+// 최초 시작 노드로 연결
+	if (AnchorIndex == INDEX_NONE)
+	{
+		const int32 StartIndex =
+			NodeActors.IndexOfByKey(StartNodeActor);
 
+		if (!Nodes.IsValidIndex(StartIndex) ||
+			!Nodes[StartIndex].bOnNavigation)
+		{
+			return INDEX_NONE;
+		}
+
+		FEntryCandidate Candidate;
+
+		Candidate.FromIndex = INDEX_NONE;
+		Candidate.ToIndex = StartIndex;
+		Candidate.MoveSpeed =
+			Player->GetCharacterMovement()->MaxWalkSpeed;
+		Candidate.JoinLength = 0.0;
+
+		Candidates.Add(Candidate);
+	}
 	if (Candidates.IsEmpty())
 		return INDEX_NONE;
 
@@ -427,7 +454,10 @@ int32 ARouteGraphManager::AddPlayerStartNode(ACharacter* Player)
 			if (Candidate.MoveSpeed > Existing->MoveSpeed)
 			{
 				Existing->MoveSpeed = Candidate.MoveSpeed;
-				Existing->OriginalFromNodeIndex = Candidate.FromIndex;
+				Existing->OriginalFromNodeIndex =
+					Candidate.FromIndex == INDEX_NONE
+					? PlayerIndex
+					: Candidate.FromIndex;
 			}
 
 			continue;
@@ -438,8 +468,13 @@ int32 ARouteGraphManager::AddPlayerStartNode(ACharacter* Player)
 		Edge.ToNodeIndex = Candidate.ToIndex;
 		Edge.MoveSpeed = Candidate.MoveSpeed;
 
+		Edge.bTraversable = true; // 추가
+
 		// 이 진입 연결이 선택된 원본 구간
-		Edge.OriginalFromNodeIndex = Candidate.FromIndex;
+		Edge.OriginalFromNodeIndex =
+			Candidate.FromIndex == INDEX_NONE
+			? PlayerIndex
+			: Candidate.FromIndex;
 		Edge.OriginalToNodeIndex = Candidate.ToIndex;
 
 		EntryEdges.Add(Edge);
@@ -451,10 +486,6 @@ int32 ARouteGraphManager::AddPlayerStartNode(ACharacter* Player)
 		return INDEX_NONE;
 	}
 
-	TSet<int32> EntryTargets;
-
-	for (const FRouteEdge& Edge : EntryEdges)EntryTargets.Add(Edge.OriginalToNodeIndex);
-
 	TSet<int32> BlockedNodes;
 
 	for (int32 i = 0; i < NodeActors.Num(); ++i)
@@ -462,14 +493,6 @@ int32 ARouteGraphManager::AddPlayerStartNode(ACharacter* Player)
 		if (i != GoalIndex &&State.PassedNodes.Contains(TWeakObjectPtr<ARouteNodeActor>(NodeActors[i])))
 		{
 			BlockedNodes.Add(i);
-		}
-	}
-
-	for (const FEntryCandidate& Candidate : Candidates)
-	{
-		if (EntryTargets.Contains(Candidate.ToIndex) &&!EntryTargets.Contains(Candidate.FromIndex))
-		{
-			BlockedNodes.Add(Candidate.FromIndex);
 		}
 	}
 
@@ -502,15 +525,6 @@ void ARouteGraphManager::UpdateRouteProgress(ACharacter* Player) {
 	// 이 캐릭터의 기록을 가져옴
 	// 처음 호출됐다면 새 기록을 만듦
 	FRouteEntryState& State = PlayerEntryStates.FindOrAdd(TWeakObjectPtr<ACharacter>(Player));
-
-	// 점프 방향은 제외하고 수평 이동 방향만 저장
-	FVector MoveDirection = Player->GetVelocity();
-	MoveDirection.Z = 0.0f;
-
-	if (!MoveDirection.IsNearlyZero())
-	{
-		State.LastMoveDirection = MoveDirection.GetSafeNormal();
-	}
 
 	const UCapsuleComponent* Capsule = Player->GetCapsuleComponent();
 
@@ -551,4 +565,6 @@ void ARouteGraphManager::UpdateRouteProgress(ACharacter* Player) {
 		return;
 
 	State.PassedNodes.Add(TWeakObjectPtr<ARouteNodeActor>(ReachedNode));
+	// 마지막으로 도착한 노드 기록
+	State.LastReachedNode = ReachedNode;
 }
