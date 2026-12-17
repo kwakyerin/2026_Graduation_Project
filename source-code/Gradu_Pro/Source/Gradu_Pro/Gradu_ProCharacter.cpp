@@ -333,14 +333,14 @@ void AGradu_ProCharacter::UpdateRouteVisualization()
 			FVector Start =FVector(ReplicatedRoutes.Points[StartIndex + i])+ FVector(0, 0, 20);
 
 			// 좌표마다 빨간 구 표시
-			DrawDebugSphere(World,Start,30.0f,12,FColor::Red,false,30.0f);
+			DrawDebugSphere(World,Start,10.0f,12,FColor::Red,false,10.0f);
 
 			//다음 좌표가 있으면 선으로 연결
 			if (i < PointCount - 1)
 			{
 				FVector End =FVector(ReplicatedRoutes.Points[StartIndex + i + 1])+FVector(0, 0, 20);
 
-				DrawDebugLine(World,Start,End,Color,false,30.0f,0,10.0f);
+				DrawDebugLine(World,Start,End,Color,false,10.0f,0,10.0f);
 			}
 		}
 
@@ -492,7 +492,7 @@ void AGradu_ProCharacter::Fire()
 	//DrawDebugLine(GetWorld(),CameraLocation,TargetLocation,FColor::Green,false,3.0f,0,1.0f);
 
 	//디버그 구
-	DrawDebugSphere(GetWorld(),TargetLocation,10.0f,12,FColor::Red,false,3.0f);
+	//DrawDebugSphere(GetWorld(),TargetLocation,10.0f,12,FColor::Red,false,3.0f);
 
 	//기존 발사 방식 유지
 	FVector FireDirection = CameraForward;
