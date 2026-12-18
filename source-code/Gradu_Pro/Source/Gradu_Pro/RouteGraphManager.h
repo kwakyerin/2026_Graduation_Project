@@ -18,6 +18,19 @@ struct FRouteEntryState
     // 마지막으로 도착한 노드
     TWeakObjectPtr<ARouteNodeActor> LastReachedNode;
 
+    TArray<FRouteNode> ProgressNodes;
+    TArray<FRouteEdge> ProgressEdges;
+
+    int32 ProgressAnchorIndex = INDEX_NONE;
+    int32 TrackedNextIndex = INDEX_NONE;
+
+    FIntPoint PreviousLink = FIntPoint(INDEX_NONE, INDEX_NONE);
+    double PreviousDistanceAlong = 0.0;
+    int32 ForwardSamples = 0;
+
+    double NextSampleTime = 0.0;
+    double NextGraphRetryTime = 0.0;
+
 };
 
 UCLASS()
@@ -85,4 +98,8 @@ private:
 
     // 전달받은 캐릭터의 이동 방향과 통과 기록 갱신
     void UpdateRouteProgress(ACharacter* Player);
+
+    void BuildGraphData(TArray<FRouteNode>& OutNodes,TArray<FRouteEdge>& OutEdges);
+
+    ARouteNodeActor* FindBypassedNode(ACharacter* Player,FRouteEntryState& State,const FVector& FootLocation);
 };

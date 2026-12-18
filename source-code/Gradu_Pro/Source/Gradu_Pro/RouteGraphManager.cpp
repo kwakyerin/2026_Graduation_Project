@@ -82,11 +82,15 @@ FRoutePathResult ARouteGraphManager::FindPathAStarInternal(int32 StartIndex, int
 	return AstarPathfinder::FindPath(Nodes,Edges,StartIndex,GoalIndex,ExcludedNodes,ExcludedEdges);
 }
 
-
 void ARouteGraphManager::BuildGraphFromActors()
 {
-	Nodes.Reset();
-	Edges.Reset();
+	BuildGraphData(Nodes, Edges);
+}
+
+void ARouteGraphManager::BuildGraphData(TArray<FRouteNode>& OutNodes,TArray<FRouteEdge>& OutEdges)
+{
+	OutNodes.Reset();
+	OutEdges.Reset();
 
 	// 등록된 Actor가 모두 유효한지 먼저 확인
 	TSet<ARouteNodeActor*> RegisteredActors;
@@ -104,17 +108,17 @@ void ARouteGraphManager::BuildGraphFromActors()
 	}
 
 	// 1. Actor 위치를 노드 배열에 저장
-	Nodes.SetNum(NodeActors.Num());
+	OutNodes.SetNum(NodeActors.Num());
 
 	for (int32 i = 0; i < NodeActors.Num(); ++i)
 	{
-		Nodes[i].WorldLocation = NodeActors[i]->GetActorLocation();
+		OutNodes[i].WorldLocation = NodeActors[i]->GetActorLocation();
 	}
 
 	// 같은 방향의 간선을 중복 생성하지 않도록 추가
-	auto AddEdge = [this](int32 From, int32 To, float Speed)
+	auto AddEdge = [&OutEdges](int32 From, int32 To, float Speed)
 		{
-			for (const FRouteEdge& ExistingEdge : Edges)
+			for (const FRouteEdge& ExistingEdge : OutEdges)
 			{
 				if (ExistingEdge.FromNodeIndex == From &&
 					ExistingEdge.ToNodeIndex == To)
@@ -133,7 +137,7 @@ void ARouteGraphManager::BuildGraphFromActors()
 			Edge.OriginalFromNodeIndex = From;
 			Edge.OriginalToNodeIndex = To;
 
-			Edges.Add(Edge);
+			OutEdges.Add(Edge);
 		};
 
 	// 2. Actor의 연결 정보를 간선 배열에 저장
@@ -178,7 +182,7 @@ void ARouteGraphManager::BuildGraphFromActors()
 
 	UE_LOG(LogTemp, Warning,
 		TEXT("[Graph] Nodes=%d, Edges=%d"),
-		Nodes.Num(), Edges.Num());
+		OutNodes.Num(), OutEdges.Num());
 }
 
 TArray<FRoutePathResult> ARouteGraphManager::FindRoutes(ACharacter* Player,int32 K)
@@ -277,9 +281,8 @@ int32 ARouteGraphManager::AddPlayerStartNode(ACharacter* Player)
 	{
 		State.LastReachedNode = NodeActors[JunctionIndex];
 
-		State.PassedNodes.Add(
-			TWeakObjectPtr<ARouteNodeActor>(
-				NodeActors[JunctionIndex]));
+		State.PassedNodes.Add(TWeakObjectPtr<ARouteNodeActor>(NodeActors[JunctionIndex]));
+		State.ProgressAnchorIndex = INDEX_NONE;
 	}
 
 	// 마지막으로 도착한 노드의 인덱스
@@ -293,7 +296,6 @@ int32 ARouteGraphManager::AddPlayerStartNode(ACharacter* Player)
 		int32 FromIndex = INDEX_NONE;
 		int32 ToIndex = INDEX_NONE;
 		float MoveSpeed = 0.0f;
-		double JoinLength = 0.0;
 	};
 
 	TArray<FEntryCandidate> Candidates;
@@ -330,67 +332,14 @@ int32 ARouteGraphManager::AddPlayerStartNode(ACharacter* Player)
 		Candidate.ToIndex = To;
 		Candidate.MoveSpeed = Edges[GroupBegin].MoveSpeed;
 
-		// 노드 사이에서는 가장 가까운 경로 구간 확인
-		if (!bAtJunction)
-		{
-			int32 BestSegment = INDEX_NONE;
-			double BestDistanceSquared = TNumericLimits<double>::Max();
-			FVector JoinPoint = FVector::ZeroVector;
-
-			for (int32 i = GroupBegin; i < End; ++i)
-			{
-				const FRouteEdge& Edge = Edges[i];
-
-				const FVector& Start = Nodes[Edge.FromNodeIndex].WorldLocation;
-
-				const FVector& Finish = Nodes[Edge.ToNodeIndex].WorldLocation;
-
-				if (FVector::DistSquared(Start, Finish) <= 1.0)
-					continue;
-
-				const FVector Point = FMath::ClosestPointOnSegment(PlayerLocation, Start, Finish);
-
-				const double DistanceSquared = FVector::DistSquared(PlayerLocation, Point);
-
-				if (DistanceSquared < BestDistanceSquared)
-				{
-					BestDistanceSquared = DistanceSquared;
-					BestSegment = i;
-					JoinPoint = Point;
-				}
-			}
-
-			if (BestSegment == INDEX_NONE)
-				continue;
-
-			const FRouteEdge& Selected = Edges[BestSegment];
-			Candidate.MoveSpeed = Selected.MoveSpeed;
-
-			// 벽 등을 고려한 실제 합류 거리 확인
-			if (!PlayerLocation.Equals(JoinPoint, 1.0f))
-			{
-				UNavigationPath* Path =UNavigationSystemV1::FindPathToLocationSynchronously(this, PlayerLocation, JoinPoint, Player);
-
-				if (!IsValid(Path) ||!Path->IsValid() ||Path->IsPartial() ||Path->PathPoints.Num() < 2)
-				{
-					continue;
-				}
-
-				if (!Path->PathPoints[0].Equals(PlayerLocation, 10.0f) ||!Path->PathPoints.Last().Equals(JoinPoint, 10.0f))
-				{
-					continue;
-				}
-
-				Candidate.JoinLength = Path->GetPathLength();
-			}
-		}
-
-		if (!FMath::IsFinite(Candidate.MoveSpeed) ||Candidate.MoveSpeed <= 0.0f ||!FMath::IsFinite(Candidate.JoinLength))
+		if (!FMath::IsFinite(Candidate.MoveSpeed) || Candidate.MoveSpeed <= 0.0f)
 		{
 			continue;
 		}
 
 		Candidates.Add(Candidate);
+
+		
 	}
 	// 아직 방문한 노드가 없다면
 // 최초 시작 노드로 연결
@@ -409,29 +358,12 @@ int32 ARouteGraphManager::AddPlayerStartNode(ACharacter* Player)
 
 		Candidate.FromIndex = INDEX_NONE;
 		Candidate.ToIndex = StartIndex;
-		Candidate.MoveSpeed =
-			Player->GetCharacterMovement()->MaxWalkSpeed;
-		Candidate.JoinLength = 0.0;
-
+		Candidate.MoveSpeed = Player->GetCharacterMovement()->MaxWalkSpeed;
+		
 		Candidates.Add(Candidate);
 	}
 	if (Candidates.IsEmpty())
 		return INDEX_NONE;
-
-	// 갈림길에서는 모든 출구 유지
-	// 노드 사이에서는 가장 가까운 구간들만 유지
-	if (!bAtJunction)
-	{
-		double BestJoinLength = TNumericLimits<double>::Max();
-
-		for (const FEntryCandidate& Candidate : Candidates)
-			BestJoinLength = FMath::Min(BestJoinLength, Candidate.JoinLength);
-
-		Candidates.RemoveAll([BestJoinLength](const FEntryCandidate& Candidate)
-			{
-				return Candidate.JoinLength > BestJoinLength + 10.0;
-			});
-	}
 
 	FRouteNode PlayerNode;
 	PlayerNode.WorldLocation = PlayerLocation;
@@ -514,6 +446,259 @@ bool ARouteGraphManager::ExpandGraphEdgesWithNavigation(ACharacter* Player)
 	return RouteNavigationBuilder::Expand(this,Player,Nodes,Edges);
 }
 
+ARouteNodeActor* ARouteGraphManager::FindBypassedNode(
+	ACharacter* Player,
+	FRouteEntryState& State,
+	const FVector& FootLocation)
+{
+	constexpr double SampleInterval = 0.15;
+	constexpr double MatchRadius = 300.0;
+	constexpr double MinimumProgress = 200.0;
+	constexpr int32 RequiredForwardSamples = 2;
+
+	UWorld* World = GetWorld();
+	UNavigationSystemV1* NavSys =
+		UNavigationSystemV1::GetNavigationSystem(this);
+
+	if (!World || !NavSys)
+		return nullptr;
+
+	const double Now = World->GetTimeSeconds();
+
+	if (Now < State.NextSampleTime)
+		return nullptr;
+
+	State.NextSampleTime = Now + SampleInterval;
+
+	if (State.ProgressEdges.IsEmpty())
+	{
+		if (Now < State.NextGraphRetryTime)
+			return nullptr;
+
+		State.NextGraphRetryTime = Now + 1.0;
+
+		TArray<FRouteNode> NewNodes;
+		TArray<FRouteEdge> NewEdges;
+		BuildGraphData(NewNodes, NewEdges);
+
+		if (!RouteNavigationBuilder::Expand(this, Player, NewNodes, NewEdges) ||
+			NewEdges.IsEmpty())
+		{
+			return nullptr;
+		}
+
+		State.ProgressNodes = MoveTemp(NewNodes);
+		State.ProgressEdges = MoveTemp(NewEdges);
+	}
+
+	const auto ResetSamples = [&State]()
+		{
+			State.PreviousLink = FIntPoint(INDEX_NONE, INDEX_NONE);
+			State.ForwardSamples = 0;
+		};
+
+	const int32 LastIndex =
+		NodeActors.IndexOfByKey(State.LastReachedNode.Get());
+
+	if (State.ProgressAnchorIndex != LastIndex)
+	{
+		State.ProgressAnchorIndex = LastIndex;
+		State.TrackedNextIndex = INDEX_NONE;
+		ResetSamples();
+	}
+
+	int32 AnchorIndex = LastIndex;
+	if (AnchorIndex == INDEX_NONE)
+		AnchorIndex = NodeActors.IndexOfByKey(StartNodeActor);
+
+	if (!NodeActors.IsValidIndex(AnchorIndex) ||
+		!IsValid(NodeActors[AnchorIndex]) ||
+		NodeActors[AnchorIndex] == GoalNodeActor)
+	{
+		return nullptr;
+	}
+
+	FNavLocation NavFoot;
+	const FNavAgentProperties& AgentProps = Player->GetNavAgentPropertiesRef();
+
+	if (!NavSys->ProjectPointToNavigation(
+		FootLocation, NavFoot, FVector(10.0, 10.0, 100.0), &AgentProps))
+	{
+		ResetSamples();
+		return nullptr;
+	}
+
+	const auto IsUnpassed = [&](int32 Index)
+		{
+			if (!NodeActors.IsValidIndex(Index) || !IsValid(NodeActors[Index]))
+				return false;
+
+			return !State.PassedNodes.Contains(
+				TWeakObjectPtr<ARouteNodeActor>(NodeActors[Index]));
+		};
+
+	struct FMatch
+	{
+		int32 From = INDEX_NONE;
+		int32 To = INDEX_NONE;
+		FVector Point = FVector::ZeroVector;
+		double DistanceSquared = TNumericLimits<double>::Max();
+		double DistanceAlong = 0.0;
+	};
+
+	const auto FindMatches = [&](const TSet<int32>& Origins, FMatch& Result)
+		{
+			int32 MatchCount = 0;
+
+			for (int32 End = 0; End < State.ProgressEdges.Num();)
+			{
+				const int32 Begin = End++;
+				const FRouteEdge& First = State.ProgressEdges[Begin];
+				const int32 From = First.OriginalFromNodeIndex;
+				const int32 To = First.OriginalToNodeIndex;
+
+				while (End < State.ProgressEdges.Num() &&
+					State.ProgressEdges[End].OriginalFromNodeIndex == From &&
+					State.ProgressEdges[End].OriginalToNodeIndex == To)
+				{
+					++End;
+				}
+
+				if (!Origins.Contains(From) || !IsUnpassed(To))
+					continue;
+
+				FMatch Match;
+				Match.From = From;
+				Match.To = To;
+				double DistanceBeforeSegment = 0.0;
+
+				for (int32 Index = Begin; Index < End; ++Index)
+				{
+					const FRouteEdge& Edge = State.ProgressEdges[Index];
+					const FVector& A =
+						State.ProgressNodes[Edge.FromNodeIndex].WorldLocation;
+					const FVector& B =
+						State.ProgressNodes[Edge.ToNodeIndex].WorldLocation;
+
+					const FVector Point =
+						FMath::ClosestPointOnSegment(NavFoot.Location, A, B);
+					const double DistanceSquared =
+						FVector::DistSquared(NavFoot.Location, Point);
+
+					if (DistanceSquared < Match.DistanceSquared)
+					{
+						Match.Point = Point;
+						Match.DistanceSquared = DistanceSquared;
+						Match.DistanceAlong =
+							DistanceBeforeSegment + FVector::Dist(A, Point);
+					}
+
+					DistanceBeforeSegment += FVector::Dist(A, B);
+				}
+
+				if (Match.DistanceSquared <= FMath::Square(MatchRadius))
+				{
+					Result = Match;
+					++MatchCount;
+					if (MatchCount == 2)
+						break;
+				}
+			}
+
+			return MatchCount;
+		};
+
+	TSet<int32> AnchorOrigins;
+	AnchorOrigins.Add(AnchorIndex);
+
+	FMatch Match;
+	const int32 IncomingMatches = FindMatches(AnchorOrigins, Match);
+
+	if (IncomingMatches > 1)
+	{
+		ResetSamples();
+		return nullptr;
+	}
+
+	const bool bOnIncomingLink = IncomingMatches == 1;
+
+	if (!bOnIncomingLink)
+	{
+		if (LastIndex == INDEX_NONE || State.TrackedNextIndex == INDEX_NONE)
+		{
+			ResetSamples();
+			return nullptr;
+		}
+
+		// B, C, D 이후 구간을 함께 비교해 겹치는 길에서는 판정을 보류한다.
+		TSet<int32> SuccessorOrigins;
+		for (const FRouteEdge& Edge : State.ProgressEdges)
+		{
+			const int32 To = Edge.OriginalToNodeIndex;
+			if (Edge.OriginalFromNodeIndex == AnchorIndex &&
+				IsUnpassed(To) && NodeActors[To] != GoalNodeActor)
+			{
+				SuccessorOrigins.Add(To);
+			}
+		}
+
+		if (FindMatches(SuccessorOrigins, Match) != 1 ||
+			Match.From != State.TrackedNextIndex)
+		{
+			ResetSamples();
+			return nullptr;
+		}
+	}
+
+	const FIntPoint CurrentLink(Match.From, Match.To);
+	const bool bMovedForward =
+		State.PreviousLink == CurrentLink &&
+		Match.DistanceAlong > State.PreviousDistanceAlong + 1.0;
+
+	State.ForwardSamples = bMovedForward ? State.ForwardSamples + 1 : 0;
+	State.PreviousLink = CurrentLink;
+	State.PreviousDistanceAlong = Match.DistanceAlong;
+
+	if (State.ForwardSamples < RequiredForwardSamples ||
+		Match.DistanceAlong < MinimumProgress)
+	{
+		return nullptr;
+	}
+
+	if (LastIndex != INDEX_NONE && bOnIncomingLink &&
+		State.TrackedNextIndex == Match.To)
+	{
+		return nullptr;
+	}
+
+	// 벽 너머의 선분을 잘못 잡지 않도록 확정 직전에 합류 가능 여부를 확인한다.
+	if (!NavFoot.Location.Equals(Match.Point, 1.0))
+	{
+		const UNavigationPath* JoinPath =
+			UNavigationSystemV1::FindPathToLocationSynchronously(
+				this, NavFoot.Location, Match.Point, Player);
+
+		if (!IsValid(JoinPath) || !JoinPath->IsValid() ||
+			JoinPath->IsPartial() ||
+			JoinPath->GetPathLength() > MatchRadius + 50.0)
+		{
+			ResetSamples();
+			return nullptr;
+		}
+	}
+
+	if (LastIndex == INDEX_NONE)
+		return NodeActors[AnchorIndex];
+
+	if (bOnIncomingLink)
+	{
+		State.TrackedNextIndex = Match.To;
+		return nullptr;
+	}
+
+	return NodeActors[Match.From];
+}
+
 void ARouteGraphManager::UpdateRouteProgress(ACharacter* Player) {
 	if (!IsValid(Player))
 		return;
@@ -562,9 +747,13 @@ void ARouteGraphManager::UpdateRouteProgress(ACharacter* Player) {
 	}
 
 	if (!IsValid(ReachedNode))
+		ReachedNode = FindBypassedNode(Player, State, FootLocation);
+
+	if (!IsValid(ReachedNode))
 		return;
 
 	State.PassedNodes.Add(TWeakObjectPtr<ARouteNodeActor>(ReachedNode));
-	// 마지막으로 도착한 노드 기록
 	State.LastReachedNode = ReachedNode;
+	State.ProgressAnchorIndex = INDEX_NONE;
+
 }
