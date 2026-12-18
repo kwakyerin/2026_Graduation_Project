@@ -452,7 +452,7 @@ ARouteNodeActor* ARouteGraphManager::FindBypassedNode(
 	const FVector& FootLocation)
 {
 	constexpr double SampleInterval = 0.15;
-	constexpr double MatchRadius = 300.0;
+	constexpr double MatchRadius = 400.0;
 	constexpr double MinimumProgress = 200.0;
 	constexpr int32 RequiredForwardSamples = 2;
 
