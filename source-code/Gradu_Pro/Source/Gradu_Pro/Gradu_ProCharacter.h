@@ -208,6 +208,10 @@ public:
 	{
 		return MaxHP;
 	}
+
+	//체력감소 관리
+	UFUNCTION(BlueprintCallable, Category = "Health")
+	void ReduceHP(float Damage);
 };
 
 

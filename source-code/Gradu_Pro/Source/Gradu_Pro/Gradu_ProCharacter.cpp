@@ -586,7 +586,20 @@ void AGradu_ProCharacter::StopAiming()
 	UE_LOG(LogTemp, Warning, TEXT("[AIM] Stop Aiming"));
 }
 
+//여기서부터 플레이어 HP 관리 
+
 //플레이어 현재 체력
 void AGradu_ProCharacter::OnRep_CurrentHP()
 {
+}
+
+//체력감소 관리
+void AGradu_ProCharacter::ReduceHP(float Damage)
+{
+	if (!HasAuthority()) return;
+
+	if (Damage <= 0.0f) return;
+
+	CurrentHP = FMath::Clamp(CurrentHP - Damage, 0.0f, MaxHP);
+	UE_LOG(LogTemp, Warning,TEXT("[Server] Player HP : %.1f / %.1f"),CurrentHP, MaxHP);
 }
