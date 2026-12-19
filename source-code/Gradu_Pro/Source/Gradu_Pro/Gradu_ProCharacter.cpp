@@ -360,6 +360,9 @@ void AGradu_ProCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 
 	//화물 포인터 복제
 	DOREPLIFETIME(AGradu_ProCharacter, CarriedCargo);
+
+	//플레이어 체력 복제
+	DOREPLIFETIME(AGradu_ProCharacter, CurrentHP);
 }
 
 void AGradu_ProCharacter::Server_InteractCargo_Implementation()
@@ -588,9 +591,10 @@ void AGradu_ProCharacter::StopAiming()
 
 //여기서부터 플레이어 HP 관리 
 
-//플레이어 현재 체력
+//클라에서 HP 변경 시 출력
 void AGradu_ProCharacter::OnRep_CurrentHP()
 {
+	UE_LOG(LogTemp, Warning,TEXT("[Client] %s HP : %.1f / %.1f"),*GetName(), CurrentHP, MaxHP);
 }
 
 //체력감소 관리
