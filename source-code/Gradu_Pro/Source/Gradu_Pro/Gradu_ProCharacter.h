@@ -177,7 +177,7 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_Fire(FVector_NetQuantize TargetLocation);
 
-	//여기서부터 에임 관리
+//여기서부터 에임 관리
 public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aim|UI")
 	TSubclassOf<UUserWidget> AimWidgetClass;
@@ -185,6 +185,29 @@ public:
 	UPROPERTY()
 	UUserWidget* AimWidget = nullptr;
 
+//플레이어 HP관리
+private:
+	UPROPERTY(EditDefaultsOnly, Category = "Health")
+	float MaxHP = 100.0f;
+
+	UPROPERTY(ReplicatedUsing = OnRep_CurrentHP)
+	float CurrentHP = 100.0f;
+
+	UFUNCTION()
+	void OnRep_CurrentHP();
+
+public:
+	UFUNCTION(BlueprintPure, Category = "Health")
+	float GetCurrentHP() const
+	{
+		return CurrentHP;
+	}
+
+	UFUNCTION(BlueprintPure, Category = "Health")
+	float GetMaxHP() const
+	{
+		return MaxHP;
+	}
 };
 
 

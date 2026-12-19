@@ -287,7 +287,6 @@ void AGradu_ProCharacter::OnRep_Routes()
 }
 
 //계산된 경로 화면에 표시
-// 계산된 여러 경로 화면에 표시
 void AGradu_ProCharacter::UpdateRouteVisualization()
 {
 	UWorld* World = GetWorld();
@@ -585,4 +584,9 @@ void AGradu_ProCharacter::StopAiming()
 	}
 
 	UE_LOG(LogTemp, Warning, TEXT("[AIM] Stop Aiming"));
+}
+
+//플레이어 현재 체력
+void AGradu_ProCharacter::OnRep_CurrentHP()
+{
 }
