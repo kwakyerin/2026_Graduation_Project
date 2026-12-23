@@ -207,6 +207,7 @@ public:
 
 //여기서부터 physical 마테리얼 설정
 private:
+	UFUNCTION(BlueprintCallable, Category = "Terrain")
 	void DetectTerrain();
 };
 

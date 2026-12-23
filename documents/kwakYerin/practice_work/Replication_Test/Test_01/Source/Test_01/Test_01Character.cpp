@@ -454,3 +454,26 @@ void ATest_01Character::Server_InteractCargo_Implementation()
 		break;
 	}
 }
+
+//지형 감지 함수
+void ATest_01Character::DetectTerrain()
+{
+	FHitResult HitResult;
+
+	//라인 트레이스 시작점과 끝점 설정(플레이어 아래 방향으로 200cm)
+	FVector Start = GetActorLocation();
+	FVector End = Start - FVector(0, 0, 200.0f);
+
+	FCollisionQueryParams Params;
+	Params.AddIgnoredActor(this); //자기 자신은 충돌 검사에서 제외
+	Params.bReturnPhysicalMaterial = true; //물리 재질 정보 반환
+
+	//플레이어 아래방향으로 충돌 검사
+	if (GetWorld()->LineTraceSingleByChannel(HitResult, Start, End, ECC_Visibility, Params))
+	{
+		if (HitResult.PhysMaterial.IsValid()) //유효한지 확인
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Terrain : %s"),*HitResult.PhysMaterial->GetName());
+		}
+	}
+}
