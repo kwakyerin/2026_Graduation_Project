@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Test_01Character.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
 #include "CargoActor.h"
 #include "Kismet/GameplayStatics.h"
 #include "TestProjectile.h"

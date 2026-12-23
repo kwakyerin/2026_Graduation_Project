@@ -204,5 +204,9 @@ public:
 		AController* EventInstigator,
 		AActor* DamageCauser
 	) override;
+
+//여기서부터 physical 마테리얼 설정
+private:
+	void DetectTerrain();
 };
 
