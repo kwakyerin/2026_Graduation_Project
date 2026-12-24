@@ -483,7 +483,27 @@ void ATest_01Character::DetectTerrain()
 	{
 		if (HitResult.PhysMaterial.IsValid()) //유효한지 확인
 		{
+			EPhysicalSurface SurfaceType = HitResult.PhysMaterial->SurfaceType;
 			//UE_LOG(LogTemp, Warning, TEXT("Terrain : %s"),*HitResult.PhysMaterial->GetName());
+
+			switch (SurfaceType)
+			{
+			case SurfaceType1:
+				//잔디 이동속도
+				GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed * GrassSpeedMultiplier;
+				break;
+
+			case SurfaceType2:
+				//사막 이동속도
+				GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed * SandSpeedMultiplier;
+				break;
+
+			default:
+				//기본 이동속도
+				GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed;
+				break;
+			}
+			//UE_LOG(LogTemp, Warning, TEXT("Walk Speed : %.1f"), GetCharacterMovement()->MaxWalkSpeed);
 		}
 	}
 }

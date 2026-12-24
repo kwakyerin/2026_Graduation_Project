@@ -217,8 +217,8 @@ private:
 	float BaseWalkSpeed;
 	
 	//각 지형별 속도
-	float GrassSpeedMultiplier = 1.0f;
+	float GrassSpeedMultiplier = 1.1f;
 
-	float SandSpeedMultiplier = 0.75f;
+	float SandSpeedMultiplier = 0.8f;
 };
 
