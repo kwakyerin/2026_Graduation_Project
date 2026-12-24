@@ -61,6 +61,16 @@ ATest_01Character::ATest_01Character()
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
 }
 
+void ATest_01Character::BeginPlay()
+{
+	Super::BeginPlay();
+
+	//플레이어 기본 이동속도 저장
+	BaseWalkSpeed = GetCharacterMovement()->MaxWalkSpeed;
+
+	UE_LOG(LogTemp, Warning, TEXT("Base Walk Speed : %.1f"), BaseWalkSpeed);
+}
+
 void ATest_01Character::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	// Set up action bindings
@@ -473,7 +483,7 @@ void ATest_01Character::DetectTerrain()
 	{
 		if (HitResult.PhysMaterial.IsValid()) //유효한지 확인
 		{
-			UE_LOG(LogTemp, Warning, TEXT("Terrain : %s"),*HitResult.PhysMaterial->GetName());
+			//UE_LOG(LogTemp, Warning, TEXT("Terrain : %s"),*HitResult.PhysMaterial->GetName());
 		}
 	}
 }

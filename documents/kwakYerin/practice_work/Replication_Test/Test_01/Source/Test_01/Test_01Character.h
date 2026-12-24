@@ -35,6 +35,8 @@ class ATest_01Character : public ACharacter
 	
 protected:
 
+	virtual void BeginPlay() override;
+
 	/** Jump Input Action */
 	UPROPERTY(EditAnywhere, Category="Input")
 	UInputAction* JumpAction;
