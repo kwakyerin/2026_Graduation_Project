@@ -209,5 +209,14 @@ public:
 private:
 	UFUNCTION(BlueprintCallable, Category = "Terrain")
 	void DetectTerrain();
+
+	//지형별 속도 관리 여기서부터
+	//캐릭터 기본 속도
+	float BaseWalkSpeed;
+	
+	//각 지형별 속도
+	float GrassSpeedMultiplier = 1.0f;
+
+	float SandSpeedMultiplier = 0.75f;
 };
 
