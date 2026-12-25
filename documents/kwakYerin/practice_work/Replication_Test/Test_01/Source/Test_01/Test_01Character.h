@@ -220,5 +220,11 @@ private:
 	float GrassSpeedMultiplier = 1.1f;
 
 	float SandSpeedMultiplier = 0.8f;
+
+	//전에 감지한 지형
+	EPhysicalSurface PreviousSurfaceType = SurfaceType_Default;
+
+	//지형 최초 감지 여부
+	bool bHasDetectedTerrain = false;
 };
 
