@@ -486,24 +486,29 @@ void ATest_01Character::DetectTerrain()
 			EPhysicalSurface SurfaceType = HitResult.PhysMaterial->SurfaceType;
 			//UE_LOG(LogTemp, Warning, TEXT("Terrain : %s"),*HitResult.PhysMaterial->GetName());
 
-			switch (SurfaceType)
-			{
-			case SurfaceType1:
-				//잔디 이동속도
-				GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed * GrassSpeedMultiplier;
-				break;
+			if (!bHasDetectedTerrain || PreviousSurfaceType != SurfaceType) {
+				switch (SurfaceType)
+				{
+				case SurfaceType1:
+					//잔디 이동속도
+					GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed * GrassSpeedMultiplier;
+					break;
 
-			case SurfaceType2:
-				//사막 이동속도
-				GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed * SandSpeedMultiplier;
-				break;
+				case SurfaceType2:
+					//사막 이동속도
+					GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed * SandSpeedMultiplier;
+					break;
 
-			default:
-				//기본 이동속도
-				GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed;
-				break;
+				default:
+					//기본 이동속도
+					GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed;
+					break;
+				}
+				//상태 갱신
+				PreviousSurfaceType = SurfaceType;
+				bHasDetectedTerrain = true;
+				//UE_LOG(LogTemp, Warning, TEXT("Terrain : %s, Walk Speed : %.1f"),*HitResult.PhysMaterial->GetName(),GetCharacterMovement()->MaxWalkSpeed);
 			}
-			//UE_LOG(LogTemp, Warning, TEXT("Walk Speed : %.1f"), GetCharacterMovement()->MaxWalkSpeed);
 		}
 	}
 }
