@@ -226,5 +226,12 @@ private:
 
 	//지형 최초 감지 여부
 	bool bHasDetectedTerrain = false;
+
+
+	//타이머 핸들(타이머 관리하고 중지할 때 필요)
+	FTimerHandle TerrainTimerHandle;
+
+	//지형감지 호출 주기
+	float TerrainCheckInterval = 0.1f;
 };
 
