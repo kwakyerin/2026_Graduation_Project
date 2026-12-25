@@ -2,6 +2,7 @@
 
 #include "Test_01Character.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
+#include "TimerManager.h"
 #include "CargoActor.h"
 #include "Kismet/GameplayStatics.h"
 #include "TestProjectile.h"
@@ -69,6 +70,9 @@ void ATest_01Character::BeginPlay()
 	BaseWalkSpeed = GetCharacterMovement()->MaxWalkSpeed;
 
 	UE_LOG(LogTemp, Warning, TEXT("Base Walk Speed : %.1f"), BaseWalkSpeed);
+	
+	//타이머 실행(지형감지)
+	GetWorldTimerManager().SetTimer(TerrainTimerHandle,this,&ATest_01Character::DetectTerrain,TerrainCheckInterval,true);
 }
 
 void ATest_01Character::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -507,7 +511,7 @@ void ATest_01Character::DetectTerrain()
 				//상태 갱신
 				PreviousSurfaceType = SurfaceType;
 				bHasDetectedTerrain = true;
-				//UE_LOG(LogTemp, Warning, TEXT("Terrain : %s, Walk Speed : %.1f"),*HitResult.PhysMaterial->GetName(),GetCharacterMovement()->MaxWalkSpeed);
+				UE_LOG(LogTemp, Warning, TEXT("Terrain : %s, Walk Speed : %.1f"),*HitResult.PhysMaterial->GetName(),GetCharacterMovement()->MaxWalkSpeed);
 			}
 		}
 	}
