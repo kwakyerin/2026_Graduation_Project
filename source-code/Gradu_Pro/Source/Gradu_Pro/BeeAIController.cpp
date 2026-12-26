@@ -58,19 +58,7 @@ void ABeeAIController::InitializeBlackboardAndBehaviorTree()
 
 }
 
-void ABeeAIController::StartDecisionUpdates()
-{
-    // Utility 판단을 주기적으로 실행하도록 설정
-    const float Interval = FMath::Max(DecisionInterval, 0.05f);
 
-    GetWorldTimerManager().SetTimer(DecisionTimerHandle, this, &ABeeAIController::UpdateDecision, Interval, true);
-}
-
-void ABeeAIController::StopDecisionUpdates()
-{
-    // Utility 판단 갱신 중단
-    GetWorldTimerManager().ClearTimer(DecisionTimerHandle);
-}
 
 void ABeeAIController::UpdateDecision()
 {
@@ -173,19 +161,6 @@ void ABeeAIController::ApplyDecisionToBlackboard()
     BlackboardComp->ResumeObserverNotifications(true);
 }
 
-void ABeeAIController::OnUnPossess()
-{
-    StopDecisionUpdates();
-
-    Super::OnUnPossess();
-}
-
-void ABeeAIController::EndPlay(const EEndPlayReason::Type EndPlayReason)
-{
-    StopDecisionUpdates();
-
-    Super::EndPlay(EndPlayReason);
-}
 
 bool ABeeAIController::IsCarryingHoney(const APawn* PlayerPawn) const
 {
