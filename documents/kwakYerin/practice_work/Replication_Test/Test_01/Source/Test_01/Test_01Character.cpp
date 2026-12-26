@@ -71,10 +71,12 @@ void ATest_01Character::BeginPlay()
 
 	UE_LOG(LogTemp, Warning, TEXT("Base Walk Speed : %.1f"), BaseWalkSpeed);
 	
-	//타이머 실행(지형감지)
-	GetWorldTimerManager().SetTimer(TerrainTimerHandle,this,&ATest_01Character::DetectTerrain,TerrainCheckInterval,true);
-	//타이머 실행(지형감지 횟수 출력)
-	GetWorldTimerManager().SetTimer(TerrainTestTimerHandle,this,&ATest_01Character::PrintTerrainTraceCount,TerrainTestDuration,false);
+	if (HasAuthority()) {
+		//타이머 실행(지형감지)
+		GetWorldTimerManager().SetTimer(TerrainTimerHandle, this, &ATest_01Character::DetectTerrain, TerrainCheckInterval, true);
+		//타이머 실행(지형감지 횟수 출력)
+		GetWorldTimerManager().SetTimer(TerrainTestTimerHandle, this, &ATest_01Character::PrintTerrainTraceCount, TerrainTestDuration, false);
+	}
 }
 
 void ATest_01Character::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -474,6 +476,12 @@ void ATest_01Character::Server_InteractCargo_Implementation()
 //지형 감지 함수
 void ATest_01Character::DetectTerrain()
 {
+	//서버에서만 지형감지	
+	if (!HasAuthority())
+	{
+		return;
+	}
+
 	FHitResult HitResult;
 
 	//라인 트레이스 시작점과 끝점 설정(플레이어 아래 방향으로 200cm)
@@ -515,7 +523,11 @@ void ATest_01Character::DetectTerrain()
 				//상태 갱신
 				PreviousSurfaceType = SurfaceType;
 				bHasDetectedTerrain = true;
-				UE_LOG(LogTemp, Warning, TEXT("Terrain : %s, Walk Speed : %.1f"),*HitResult.PhysMaterial->GetName(),GetCharacterMovement()->MaxWalkSpeed);
+
+				UE_LOG(LogTemp, Warning,TEXT("[%s] %s | Terrain : %s | Walk Speed : %.1f"),HasAuthority() ? TEXT("Server") : TEXT("Client"),
+					*GetName(),*HitResult.PhysMaterial->GetName(),GetCharacterMovement()->MaxWalkSpeed);
+
+				//UE_LOG(LogTemp, Warning, TEXT("Terrain : %s, Walk Speed : %.1f"),*HitResult.PhysMaterial->GetName(),GetCharacterMovement()->MaxWalkSpeed);
 			}
 		}
 	}
