@@ -537,3 +537,8 @@ void ATest_01Character::PrintTerrainTraceCount()
 {
 	UE_LOG(LogTemp, Warning, TEXT("Terrain Trace Count : %d"), TerrainTraceCount);
 }
+
+//이동속도 동기화(지형 감지)
+void ATest_01Character::OnRep_CurrentWalkSpeed()
+{
+}

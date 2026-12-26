@@ -246,5 +246,14 @@ private:
 	float TerrainTestDuration = 10.0f;
 
 	void PrintTerrainTraceCount();
+
+	//<지형에 따른 속도 동기화 관리>
+
+	//현재 이동속도
+	UPROPERTY(ReplicatedUsing = OnRep_CurrentWalkSpeed)
+	float CurrentWalkSpeed = 0.0f;
+	//복제 이동속도 클라 적용
+	UFUNCTION()
+	void OnRep_CurrentWalkSpeed();
 };
 
