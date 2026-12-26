@@ -243,7 +243,7 @@ private:
 	FTimerHandle TerrainTestTimerHandle;
 	
 	//측정 시간
-	float TerrainTestDuration = 10.0f;
+	float TerrainTestDuration = 20.0f;
 
 	void PrintTerrainTraceCount();
 };
