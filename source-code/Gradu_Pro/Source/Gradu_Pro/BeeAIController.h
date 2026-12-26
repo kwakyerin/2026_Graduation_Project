@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "AIController.h"
+#include "CreatureAIController.h"
 #include "TimerManager.h"
 #include "UtilityAITypes.h"
 #include "BeeAIController.generated.h"
@@ -13,7 +13,7 @@
  */
 class UBehaviorTree;
 UCLASS()
-class GRADU_PRO_API ABeeAIController : public AAIController
+class GRADU_PRO_API ABeeAIController : public ACreatureAIController
 {
 	GENERATED_BODY()
 protected:
@@ -41,8 +41,6 @@ private:
     // 배회·공격의 Utility 점수 계산
     void CalculateUtilityScores();
 
-    // 점수를 바탕으로 행동과 대상 선택
-    void SelectBehavior();
 
     // 선택 결과를 Blackboard에 전달
     void ApplyDecisionToBlackboard();
@@ -61,10 +59,6 @@ private:
     float ApproachHoneyScore = 100.0f;
 
     TWeakObjectPtr<APawn> DetectedHoneyPlayer;
-
-    TArray<FUtilityActionCandidate> UtilityCandidates;
-
-    FName SelectedAction = NAME_None;
 
     bool IsCarryingHoney(const APawn* PlayerPawn) const;
 

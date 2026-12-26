@@ -6,7 +6,6 @@
 #include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "GameFramework/Pawn.h"
-#include "UtilityAISelector.h"
 #include "Engine/World.h"
 #include "Gradu_ProCharacter.h"
 #include "GameFramework/PlayerController.h"
@@ -140,11 +139,6 @@ void ABeeAIController::CalculateUtilityScores()
     UtilityCandidates.Add(FUtilityActionCandidate{ FName(TEXT("ApproachHoney")),ApproachHoneyScore,DetectedHoneyPlayer.IsValid() });
 }
 
-void ABeeAIController::SelectBehavior()
-{
-    // 실행할 행동과 대상 선택
-    SelectedAction = UtilityAI::SelectBestAction(MakeArrayView(UtilityCandidates));
-}
 
 void ABeeAIController::ApplyDecisionToBlackboard()
 {

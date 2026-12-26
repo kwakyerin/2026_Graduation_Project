@@ -10,7 +10,7 @@
 /**
  * 모든 생물 AIController의 공통 부모 클래스
  */
-UCLASS()
+UCLASS(Abstract)
 class GRADU_PRO_API ACreatureAIController : public AAIController
 {
 	GENERATED_BODY()
