@@ -233,5 +233,16 @@ private:
 
 	//지형감지 호출 주기
 	float TerrainCheckInterval = 0.1f;
+
+
+	//<최적화 테스트 횟수 비교>
+	//라인트레이스 호출 횟수
+	int32 TerrainTraceCount = 0;
+
+	//호출 횟수 타이머
+	FTimerHandle TerrainTestTimerHandle;
+	
+	//측정 시간
+	float TerrainTestDuration = 10.0f;
 };
 
