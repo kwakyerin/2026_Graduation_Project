@@ -244,5 +244,7 @@ private:
 	
 	//측정 시간
 	float TerrainTestDuration = 10.0f;
+
+	void PrintTerrainTraceCount();
 };
 

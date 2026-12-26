@@ -73,6 +73,8 @@ void ATest_01Character::BeginPlay()
 	
 	//타이머 실행(지형감지)
 	GetWorldTimerManager().SetTimer(TerrainTimerHandle,this,&ATest_01Character::DetectTerrain,TerrainCheckInterval,true);
+	//타이머 실행(지형감지 횟수 출력)
+	GetWorldTimerManager().SetTimer(TerrainTestTimerHandle,this,&ATest_01Character::PrintTerrainTraceCount,TerrainTestDuration,false);
 }
 
 void ATest_01Character::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -482,6 +484,8 @@ void ATest_01Character::DetectTerrain()
 	Params.AddIgnoredActor(this); //자기 자신은 충돌 검사에서 제외
 	Params.bReturnPhysicalMaterial = true; //물리 재질 정보 반환
 
+	TerrainTraceCount++;
+
 	//플레이어 아래방향으로 충돌 검사
 	if (GetWorld()->LineTraceSingleByChannel(HitResult, Start, End, ECC_Visibility, Params))
 	{
@@ -515,4 +519,9 @@ void ATest_01Character::DetectTerrain()
 			}
 		}
 	}
+}
+
+void ATest_01Character::PrintTerrainTraceCount()
+{
+	UE_LOG(LogTemp, Warning, TEXT("Terrain Trace Count : %d"), TerrainTraceCount);
 }
