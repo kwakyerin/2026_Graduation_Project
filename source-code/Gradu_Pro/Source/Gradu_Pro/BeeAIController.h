@@ -17,13 +17,14 @@ class GRADU_PRO_API ABeeAIController : public ACreatureAIController
 {
 	GENERATED_BODY()
 protected:
-	virtual void OnPossess(APawn* InPawn)override;
+	
     UPROPERTY(EditDefaultsOnly, Category = "Bee|AI")
     TObjectPtr<UBehaviorTree> BeeBehaviorTree;
 
+    // 벌 전용 Behavior Tree 반환
+    virtual UBehaviorTree* GetCreatureBehaviorTree() const override;
+
 private:
-    // Blackboard 초기화 및 BT 실행
-    void InitializeBlackboardAndBehaviorTree();
 
     // 현재 상황 정보 수집
     virtual void GatherDecisionContext() override;

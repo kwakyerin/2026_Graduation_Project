@@ -10,53 +10,7 @@
 #include "Gradu_ProCharacter.h"
 #include "GameFramework/PlayerController.h"
 
-void ABeeAIController::OnPossess(APawn* InPawn) {
-    Super::OnPossess(InPawn);
 
-    UE_LOG(LogTemp, Warning,
-        TEXT("[Bee AI] Controller=%s, Pawn=%s"),
-        *GetNameSafe(this),
-        *GetNameSafe(InPawn));
-
-    InitializeBlackboardAndBehaviorTree();
-}
-
-
-void ABeeAIController::InitializeBlackboardAndBehaviorTree()
-{
-    // Blackboard 초기화 및 BT 실행
-    if (!BeeBehaviorTree || !BeeBehaviorTree->BlackboardAsset)
-    {
-        UE_LOG(LogTemp, Warning, TEXT("[Bee AI] Missing Behavior Tree or Blackboard asset"));
-        return;
-    }
-
-    UBlackboardComponent* BlackboardComp = nullptr;
-    if (!UseBlackboard(BeeBehaviorTree->BlackboardAsset, BlackboardComp))
-    {
-        UE_LOG(LogTemp, Warning, TEXT("[Bee AI] Blackboard initialization failed"));
-        return;
-    }
-    //벌의 시작 위치 저장
-    if (APawn* ControlledPawn = GetPawn())
-    {
-        GetBlackboardComponent()->SetValueAsVector(TEXT("HomeLocation"),
-            ControlledPawn->GetActorLocation()
-        );
-    }
-
-    UpdateDecision(); 
-
-    if (!RunBehaviorTree(BeeBehaviorTree))
-    {
-        UE_LOG(LogTemp, Warning, TEXT("[Bee AI] Failed to start Behavior Tree "));
-
-        return;
-    }
-
-    StartDecisionUpdates();
-
-}
 
 void ABeeAIController::GatherDecisionContext()
 {
@@ -142,6 +96,10 @@ void ABeeAIController::ApplyDecisionToBlackboard()
     BlackboardComp->ResumeObserverNotifications(true);
 }
 
+UBehaviorTree* ABeeAIController::GetCreatureBehaviorTree() const
+{
+    return BeeBehaviorTree.Get();
+}
 
 bool ABeeAIController::IsCarryingHoney(const APawn* PlayerPawn) const
 {

@@ -3,7 +3,9 @@
 
 #include "CreatureAIController.h"
 #include "UtilityAISelector.h"
-
+#include "BehaviorTree/BehaviorTree.h"
+#include "BehaviorTree/BlackboardComponent.h"
+#include "GameFramework/Pawn.h"
 
 // 행동 후보 중 가장 높은 점수를 가진 행동 선택
 void ACreatureAIController::SelectBehavior()
@@ -68,4 +70,76 @@ void ACreatureAIController::UpdateDecision()
 
     // 4. 선택 결과를 Blackboard에 전달
     ApplyDecisionToBlackboard();
+}
+
+// AIController가 Pawn을 제어하기 시작할 때 호출
+void ACreatureAIController::OnPossess(APawn* InPawn)
+{
+    Super::OnPossess(InPawn);
+
+    // 서버 및 Pawn 유효성 검사
+    if (!HasAuthority() || !IsValid(InPawn))
+    {
+        return;
+    }
+
+    UE_LOG(LogTemp, Warning,
+        TEXT("[Creature AI] Controller=%s, Pawn=%s"),
+        *GetNameSafe(this),
+        *GetNameSafe(InPawn));
+
+    InitializeBlackboardAndBehaviorTree();
+}
+
+// Blackboard 초기화 및 Behavior Tree 실행
+void ACreatureAIController::InitializeBlackboardAndBehaviorTree()
+{
+    // 1. 생물별 Behavior Tree 가져오기
+    UBehaviorTree* BehaviorTree = GetCreatureBehaviorTree();
+
+    // 2. Behavior Tree 및 Blackboard 유효성 검사
+    if (!IsValid(BehaviorTree) || !BehaviorTree->BlackboardAsset)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("[Creature AI] Missing Behavior Tree or Blackboard"));
+
+        return;
+    }
+
+    // 3. Blackboard 초기화
+    UBlackboardComponent* BlackboardComp = nullptr;
+
+    if (!UseBlackboard(BehaviorTree->BlackboardAsset, BlackboardComp) || !IsValid(BlackboardComp))
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("[Creature AI] Blackboard initialization failed"));
+
+        return;
+    }
+
+    // 4. 생물의 시작 위치 저장
+    APawn* ControlledPawn = GetPawn();
+
+    if (!IsValid(ControlledPawn))
+    {
+        return;
+    }
+
+    BlackboardComp->SetValueAsVector(TEXT("HomeLocation"),ControlledPawn->GetActorLocation()
+    );
+
+    // 5. 최초 행동 판단
+    UpdateDecision();
+
+    // 6. Behavior Tree 실행
+    if (!RunBehaviorTree(BehaviorTree))
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("[Creature AI] Failed to start Behavior Tree"));
+
+        return;
+    }
+
+    // 7. 주기적인 행동 판단 시작
+    StartDecisionUpdates();
 }

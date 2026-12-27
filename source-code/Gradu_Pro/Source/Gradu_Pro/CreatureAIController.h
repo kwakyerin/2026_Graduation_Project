@@ -7,6 +7,7 @@
 #include "UtilityAITypes.h"
 #include "TimerManager.h"
 #include "CreatureAIController.generated.h"
+class UBehaviorTree;
 
 /**
  * 모든 생물 AIController의 공통 부모 클래스
@@ -51,8 +52,20 @@ protected:
     // Utility 점수를 기반으로 행동 선택
     void SelectBehavior();
 
+    // AIController가 Pawn을 제어하기 시작할 때 호출
+    virtual void OnPossess(APawn* InPawn) override;
+
+    // 생물별 Behavior Tree 반환
+    virtual UBehaviorTree* GetCreatureBehaviorTree() const
+    {
+        return nullptr;
+    }
+
 private:
 
     // AI 판단 타이머 관리 변수
     FTimerHandle DecisionTimerHandle;
+
+    // Blackboard 초기화 및 Behavior Tree 실행
+    void InitializeBlackboardAndBehaviorTree();
 };
