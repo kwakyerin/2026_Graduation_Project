@@ -546,4 +546,6 @@ void ATest_01Character::PrintTerrainTraceCount()
 //이동속도 동기화(지형 감지)
 void ATest_01Character::OnRep_CurrentWalkSpeed()
 {
+	GetCharacterMovement()->MaxWalkSpeed = CurrentWalkSpeed;
+	UE_LOG(LogTemp, Warning,TEXT("[Client] %s | Replicated Walk Speed : %.1f"),*GetName(), CurrentWalkSpeed);
 }
