@@ -1,0 +1,15 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+
+#include "CreatureComponent.h"
+
+// Sets default values
+UCreatureComponent::UCreatureComponent()
+{
+ 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
+	PrimaryComponentTick.bCanEverTick = false;
+
+}
+
+
+
