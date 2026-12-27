@@ -512,12 +512,12 @@ void ATest_01Character::DetectTerrain()
 				{
 				case SurfaceType1:
 					//잔디 이동속도
-					GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed * GrassSpeedMultiplier;
+					CurrentWalkSpeed = BaseWalkSpeed * GrassSpeedMultiplier;
 					break;
 
 				case SurfaceType2:
 					//사막 이동속도
-					GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed * SandSpeedMultiplier;
+					CurrentWalkSpeed = BaseWalkSpeed * SandSpeedMultiplier;
 					break;
 
 				default:
@@ -525,6 +525,9 @@ void ATest_01Character::DetectTerrain()
 					GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed;
 					break;
 				}
+				//서버이동속도 적용
+				GetCharacterMovement()->MaxWalkSpeed = CurrentWalkSpeed;
+
 				//상태 갱신
 				PreviousSurfaceType = SurfaceType;
 				bHasDetectedTerrain = true;
