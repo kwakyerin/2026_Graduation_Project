@@ -26,8 +26,17 @@ protected:
     void StartDecisionUpdates();
     void StopDecisionUpdates();
 
-    // 생물별 행동 판단
-    virtual void UpdateDecision() {}
+    // 생물 AI의 공통 행동 판단 과정
+    void UpdateDecision();
+
+    // 생물별 상황 정보 수집
+    virtual void GatherDecisionContext() {}
+
+    // 생물별 행동 후보 및 Utility 점수 계산
+    virtual void CalculateUtilityScores() {}
+
+    // 생물별 행동 판단 결과를 Blackboard에 전달
+    virtual void ApplyDecisionToBlackboard() {}
 
     // AI 판단 주기
     UPROPERTY(EditDefaultsOnly, Category = "Creature|AI",meta = (ClampMin = "0.05"))

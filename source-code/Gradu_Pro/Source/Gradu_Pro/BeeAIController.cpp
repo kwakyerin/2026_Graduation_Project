@@ -58,25 +58,6 @@ void ABeeAIController::InitializeBlackboardAndBehaviorTree()
 
 }
 
-
-
-void ABeeAIController::UpdateDecision()
-{
-    // 상황 수집 → 점수 계산 → 행동 선택 → Blackboard 반영
-    if (!HasAuthority() || !IsValid(GetPawn()) || !GetBlackboardComponent())
-    {
-        return;
-    }
-
-    GatherDecisionContext();
-
-    CalculateUtilityScores();
-
-    SelectBehavior();
-
-    ApplyDecisionToBlackboard();
-}
-
 void ABeeAIController::GatherDecisionContext()
 {
     // 판단에 필요한 현재 상황 정보 수집

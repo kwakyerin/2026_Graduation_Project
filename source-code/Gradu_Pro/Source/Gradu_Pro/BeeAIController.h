@@ -25,18 +25,15 @@ private:
     // Blackboard 초기화 및 BT 실행
     void InitializeBlackboardAndBehaviorTree();
 
-    // 아래 판단 과정을 순서대로 실행
-    virtual void UpdateDecision() override;
-
     // 현재 상황 정보 수집
-    void GatherDecisionContext();
+    virtual void GatherDecisionContext() override;
 
     // 배회·공격의 Utility 점수 계산
-    void CalculateUtilityScores();
+    virtual void CalculateUtilityScores() override;
 
 
     // 선택 결과를 Blackboard에 전달
-    void ApplyDecisionToBlackboard();
+    virtual void ApplyDecisionToBlackboard() override;
 
     UPROPERTY(EditDefaultsOnly, Category = "Bee|Detection", meta = (ClampMin = "0.0"))
     float HoneyDetectRange = 1000.0f;

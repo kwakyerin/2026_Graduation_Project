@@ -47,3 +47,25 @@ void ACreatureAIController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
     Super::EndPlay(EndPlayReason);
 }
+
+// 생물 AI의 공통 행동 판단 과정
+void ACreatureAIController::UpdateDecision()
+{
+    // 서버 권한 및 유효성 검사
+    if (!HasAuthority() || !IsValid(GetPawn()) || !GetBlackboardComponent())
+    {
+        return;
+    }
+
+    // 1. 현재 상황 정보 수집
+    GatherDecisionContext();
+
+    // 2. 행동 후보 및 Utility 점수 계산
+    CalculateUtilityScores();
+
+    // 3. 가장 높은 점수의 행동 선택
+    SelectBehavior();
+
+    // 4. 선택 결과를 Blackboard에 전달
+    ApplyDecisionToBlackboard();
+}
