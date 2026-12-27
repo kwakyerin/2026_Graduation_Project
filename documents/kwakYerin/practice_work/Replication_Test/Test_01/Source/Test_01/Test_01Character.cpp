@@ -215,6 +215,11 @@ void ATest_01Character::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 
 	//fps 발사체 시스템 사망 처리
 	DOREPLIFETIME(ATest_01Character, bIsDead);
+
+	//지형감지 이동속도 동기화
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ATest_01Character, CurrentWalkSpeed); //전달 이동속도
 }
 
 //fps 관련 함수
