@@ -45,7 +45,18 @@ private:
     UPROPERTY(EditDefaultsOnly, Category = "Bee|Utility")
     float ApproachHoneyScore = 100.0f;
 
-    TWeakObjectPtr<APawn> DetectedHoneyPlayer;
+    // 감지된 꿀 운반자 정보
+    struct FDetectedHoneyPlayer
+    {
+        // 감지된 플레이어
+        TWeakObjectPtr<APawn> Player;
+
+        // 벌과 플레이어 사이의 거리 제곱
+        double DistanceSquared = 0.0;
+    };
+
+    // 감지된 꿀 운반자 목록
+    TArray<FDetectedHoneyPlayer> DetectedHoneyPlayers;
 
     bool IsCarryingHoney(const APawn* PlayerPawn) const;
 

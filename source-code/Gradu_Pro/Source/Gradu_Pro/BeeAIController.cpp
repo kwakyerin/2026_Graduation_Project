@@ -14,8 +14,7 @@
 
 void ABeeAIController::GatherDecisionContext()
 {
-    // 판단에 필요한 현재 상황 정보 수집
-    DetectedHoneyPlayer.Reset();
+    DetectedHoneyPlayers.Reset();
 
     APawn* BeePawn = GetPawn();
     UWorld* World = GetWorld();
@@ -45,8 +44,10 @@ void ABeeAIController::GatherDecisionContext()
 
         if (DistanceSquared <= DetectRangeSquared)
         {
-            DetectedHoneyPlayer = PlayerPawn;
-            break;
+            FDetectedHoneyPlayer& Detected = DetectedHoneyPlayers.AddDefaulted_GetRef();
+
+            Detected.Player = PlayerPawn;
+            Detected.DistanceSquared = DistanceSquared;
         }
 
     }
@@ -54,12 +55,46 @@ void ABeeAIController::GatherDecisionContext()
 
 void ABeeAIController::CalculateUtilityScores()
 {
-    // 배회·공격 점수 계산
+    // 이전 행동 후보 초기화
     UtilityCandidates.Reset();
 
-    UtilityCandidates.Add(FUtilityActionCandidate{ FName(TEXT("Wander")),WanderScore,true });
+    // 1. 배회 행동 후보 추가
+    FUtilityActionCandidate WanderCandidate;
 
-    UtilityCandidates.Add(FUtilityActionCandidate{ FName(TEXT("ApproachHoney")),ApproachHoneyScore,DetectedHoneyPlayer.IsValid() });
+    WanderCandidate.ActionId = FName(TEXT("Wander"));
+    WanderCandidate.Score = WanderScore;
+    WanderCandidate.bCanRun = true;
+    WanderCandidate.bNeedsTarget = false;
+
+    UtilityCandidates.Add(WanderCandidate);
+
+    // 2. 가까운 플레이어 순서로 정렬
+    DetectedHoneyPlayers.StableSort([](const FDetectedHoneyPlayer& A,const FDetectedHoneyPlayer& B)
+        {
+            return A.DistanceSquared < B.DistanceSquared;
+        }
+    );
+
+    // 3. 감지된 플레이어별 꿀 추적 행동 후보 생성
+    for (const FDetectedHoneyPlayer& Detected : DetectedHoneyPlayers)
+    {
+        APawn* PlayerPawn = Detected.Player.Get();
+
+        if (!IsValid(PlayerPawn))
+        {
+            continue;
+        }
+
+        FUtilityActionCandidate HoneyCandidate;
+
+        HoneyCandidate.ActionId = FName(TEXT("ApproachHoney"));
+        HoneyCandidate.Score = ApproachHoneyScore;
+        HoneyCandidate.bCanRun = true;
+        HoneyCandidate.Target = PlayerPawn;
+        HoneyCandidate.bNeedsTarget = true;
+
+        UtilityCandidates.Add(HoneyCandidate);
+    }
 }
 
 
@@ -73,25 +108,37 @@ void ABeeAIController::ApplyDecisionToBlackboard()
         return;
     }
 
-    APawn* TargetPlayer = nullptr;
-
-    if (SelectedAction == FName(TEXT("ApproachHoney")))
+    // 선택된 행동 또는 대상이 유효하지 않으면 배회
+    if (!SelectedCandidate.bCanRun ||
+        SelectedCandidate.ActionId.IsNone() ||
+        (SelectedCandidate.bNeedsTarget &&
+            !SelectedCandidate.Target.IsValid()))
     {
-        TargetPlayer = DetectedHoneyPlayer.Get();
+        SelectedCandidate = FUtilityActionCandidate{};
 
-        if (!IsValid(TargetPlayer))
-        {
-            SelectedAction = FName(TEXT("Wander"));
-            TargetPlayer = nullptr;
-        }
+        SelectedCandidate.ActionId = FName(TEXT("Wander"));
+        SelectedCandidate.Score = WanderScore;
+        SelectedCandidate.bCanRun = true;
     }
 
+    // Blackboard 변경 알림 일시 중지
     BlackboardComp->PauseObserverNotifications();
 
-    BlackboardComp->SetValueAsObject(TEXT("TargetActor"), TargetPlayer
-    );
+    // 행동 대상 설정
+    if (SelectedCandidate.bNeedsTarget)
+    {
+        BlackboardComp->SetValueAsObject(
+            TEXT("TargetActor"),
+            SelectedCandidate.Target.Get()
+        );
+    }
+    else
+    {
+        // 이전 행동 대상 제거
+        BlackboardComp->ClearValue(TEXT("TargetActor"));
+    }
 
-    BlackboardComp->SetValueAsName(TEXT("SelectedBehavior"), SelectedAction);
+    BlackboardComp->SetValueAsName(TEXT("SelectedBehavior"), SelectedCandidate.ActionId);
 
     BlackboardComp->ResumeObserverNotifications(true);
 }

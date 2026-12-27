@@ -11,7 +11,7 @@
 
 namespace UtilityAI
 {
-	FName SelectBestAction(TConstArrayView<FUtilityActionCandidate> Candidates);
+	FUtilityActionCandidate SelectBestAction(TConstArrayView<FUtilityActionCandidate> Candidates);
 }
 
 class GRADU_PRO_API UtilityAISelector

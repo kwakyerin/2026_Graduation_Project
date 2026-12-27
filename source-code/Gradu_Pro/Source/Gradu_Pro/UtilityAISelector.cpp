@@ -11,7 +11,7 @@ UtilityAISelector::~UtilityAISelector()
 {
 }
 
-FName UtilityAI::SelectBestAction(TConstArrayView<FUtilityActionCandidate> Candidates)
+FUtilityActionCandidate UtilityAI::SelectBestAction(TConstArrayView<FUtilityActionCandidate> Candidates)
 {
     const FUtilityActionCandidate* BestCandidate = nullptr;
 
@@ -22,11 +22,18 @@ FName UtilityAI::SelectBestAction(TConstArrayView<FUtilityActionCandidate> Candi
             continue;
         }
 
+        // 대상이 필요한 행동인데 대상이 유효하지 않으면 제외
+        if (Candidate.bNeedsTarget && !Candidate.Target.IsValid())
+        {
+            continue;
+        }
+
         if (BestCandidate == nullptr || Candidate.Score > BestCandidate->Score)
         {
             BestCandidate = &Candidate;
         }
     }
 
-    return BestCandidate ? BestCandidate->ActionId : NAME_None;
+    // 선택된 행동 후보 전체 반환
+    return BestCandidate ? *BestCandidate : FUtilityActionCandidate{};
 }

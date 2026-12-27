@@ -46,8 +46,8 @@ protected:
     // 현재 실행 가능한 행동 후보 목록
     TArray<FUtilityActionCandidate> UtilityCandidates;
 
-    // 최종 선택된 행동
-    FName SelectedAction = NAME_None;
+    // 최종 선택된 행동 및 대상 정보
+    FUtilityActionCandidate SelectedCandidate;
 
     // Utility 점수를 기반으로 행동 선택
     void SelectBehavior();
