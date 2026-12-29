@@ -597,6 +597,16 @@ void AGradu_ProCharacter::OnRep_CurrentHP()
 	UE_LOG(LogTemp, Warning,TEXT("[Client] %s HP : %.1f / %.1f"),*GetName(), CurrentHP, MaxHP);
 }
 
+//플레이어 사망 관리
+void AGradu_ProCharacter::Die()
+{
+}
+
+//플레이어 부활 관리
+void AGradu_ProCharacter::Respawn()
+{
+}
+
 //체력감소 관리
 void AGradu_ProCharacter::ReduceHP(float Damage)
 {

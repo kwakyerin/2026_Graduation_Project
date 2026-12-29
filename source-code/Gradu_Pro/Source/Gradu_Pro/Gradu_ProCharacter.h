@@ -196,6 +196,17 @@ private:
 	UFUNCTION()
 	void OnRep_CurrentHP();
 
+	//ºø«¡ ∫Œ»∞ƒ≈∏¿”=10√ 
+	UPROPERTY(EditDefaultsOnly, Category = "Health")
+	float RespawnDelay = 10.0f;
+
+	bool bIsDead = false;
+
+	void Die();
+	void Respawn();
+
+	FTimerHandle RespawnTimerHandle;
+
 public:
 	UFUNCTION(BlueprintPure, Category = "Health")
 	float GetCurrentHP() const
