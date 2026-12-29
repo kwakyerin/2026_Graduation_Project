@@ -600,6 +600,9 @@ void AGradu_ProCharacter::OnRep_CurrentHP()
 //플레이어 사망 관리
 void AGradu_ProCharacter::Die()
 {
+	bIsDead = true;
+
+	UE_LOG(LogTemp, Warning, TEXT("[SERVER] %s died."), *GetName());
 }
 
 //플레이어 부활 관리
@@ -610,10 +613,14 @@ void AGradu_ProCharacter::Respawn()
 //체력감소 관리
 void AGradu_ProCharacter::ReduceHP(float Damage)
 {
-	if (!HasAuthority()) return;
-
+	if (bIsDead || !HasAuthority()) return;
 	if (Damage <= 0.0f) return;
 
 	CurrentHP = FMath::Clamp(CurrentHP - Damage, 0.0f, MaxHP);
 	UE_LOG(LogTemp, Warning,TEXT("[Server] Player HP : %.1f / %.1f"),CurrentHP, MaxHP);
+
+	if (CurrentHP <= 0.0f)
+	{
+		Die();
+	}
 }
