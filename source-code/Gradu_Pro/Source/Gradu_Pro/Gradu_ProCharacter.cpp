@@ -602,6 +602,9 @@ void AGradu_ProCharacter::Die()
 {
 	bIsDead = true;
 
+	GetCharacterMovement()->StopMovementImmediately();
+	GetCharacterMovement()->DisableMovement();
+
 	UE_LOG(LogTemp, Warning, TEXT("[SERVER] %s died."), *GetName());
 }
 
@@ -614,9 +617,11 @@ void AGradu_ProCharacter::Respawn()
 void AGradu_ProCharacter::ReduceHP(float Damage)
 {
 	if (bIsDead || !HasAuthority()) return;
+
 	if (Damage <= 0.0f) return;
 
 	CurrentHP = FMath::Clamp(CurrentHP - Damage, 0.0f, MaxHP);
+
 	UE_LOG(LogTemp, Warning,TEXT("[Server] Player HP : %.1f / %.1f"),CurrentHP, MaxHP);
 
 	if (CurrentHP <= 0.0f)
