@@ -363,6 +363,9 @@ void AGradu_ProCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 
 	//플레이어 체력 복제
 	DOREPLIFETIME(AGradu_ProCharacter, CurrentHP);
+
+	//플레이어 사망상태 복제
+	DOREPLIFETIME(AGradu_ProCharacter, bIsDead);
 }
 
 void AGradu_ProCharacter::Server_InteractCargo_Implementation()
@@ -600,6 +603,16 @@ void AGradu_ProCharacter::OnRep_CurrentHP()
 //클라에서 사망 상태 변경
 void AGradu_ProCharacter::OnRep_IsDead()
 {
+	if (bIsDead) {
+		GetCharacterMovement()->StopMovementImmediately();
+		GetCharacterMovement()->DisableMovement();
+	}
+	else
+	{
+		GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	}
+	//1=사망,0=살아잇음
+	UE_LOG(LogTemp, Warning, TEXT("[Client] %s IsDead : %d"), *GetName(), bIsDead);
 }
 
 //플레이어 사망 관리
