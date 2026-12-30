@@ -8,6 +8,7 @@
 class USphereComponent;
 class UStaticMeshComponent;
 class UFloatingPawnMovement;
+class UCreatureComponent;
 
 UCLASS()
 class GRADU_PRO_API ABeePawn : public APawn
@@ -29,6 +30,10 @@ public:
 	// 비행
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bee")
 	UFloatingPawnMovement* FlightMovement;
+
+	// 생물 공통 컴포넌트
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bee")
+	TObjectPtr<UCreatureComponent> CreatureComponent;
 
 	//HP 처리
 	virtual float TakeDamage(float DamageAmount,struct FDamageEvent const& DamageEvent,AController* EventInstigator,

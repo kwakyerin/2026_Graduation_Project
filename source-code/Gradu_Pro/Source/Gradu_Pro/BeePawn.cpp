@@ -7,7 +7,7 @@
 #include "GameFramework/FloatingPawnMovement.h"
 #include "BeeAIController.h"
 #include "GameFramework/GameStateBase.h"
-
+#include "CreatureComponent.h"
 // Sets default values
 ABeePawn::ABeePawn()
 {
@@ -45,6 +45,12 @@ ABeePawn::ABeePawn()
     FlightMovement->MaxSpeed = 300.0f;
     FlightMovement->Acceleration = 600.0f;
     FlightMovement->Deceleration = 600.0f;
+
+    // 생물 공통 컴포넌트 생성
+    CreatureComponent = CreateDefaultSubobject<UCreatureComponent>(TEXT("CreatureComponent"));
+
+    // 생물 종류 설정
+    CreatureComponent->Species = ECreatureSpecies::Bee;
 
     AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
     AIControllerClass = ABeeAIController::StaticClass();
