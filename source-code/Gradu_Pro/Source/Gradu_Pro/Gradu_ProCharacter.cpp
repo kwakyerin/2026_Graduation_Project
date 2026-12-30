@@ -606,11 +606,21 @@ void AGradu_ProCharacter::Die()
 	GetCharacterMovement()->DisableMovement();
 
 	UE_LOG(LogTemp, Warning, TEXT("[SERVER] %s died."), *GetName());
+	
+	//타이머
+	GetWorldTimerManager().SetTimer(RespawnTimerHandle, this, &AGradu_ProCharacter::Respawn, RespawnDelay, false);
 }
 
 //플레이어 부활 관리
 void AGradu_ProCharacter::Respawn()
 {
+	if (!HasAuthority() || !bIsDead)return;
+
+	CurrentHP = MaxHP;
+	bIsDead = false;
+	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+
+	UE_LOG(LogTemp, Warning, TEXT("[SERVER] %s respawned."), *GetName());
 }
 
 //체력감소 관리
