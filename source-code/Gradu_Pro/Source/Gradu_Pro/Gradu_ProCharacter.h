@@ -200,6 +200,10 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Health")
 	float RespawnDelay = 10.0f;
 
+	UFUNCTION()
+	void OnRep_IsDead();
+
+	UPROPERTY(ReplicatedUsing = OnRep_IsDead)
 	bool bIsDead = false;
 
 	void Die();

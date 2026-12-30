@@ -597,6 +597,11 @@ void AGradu_ProCharacter::OnRep_CurrentHP()
 	UE_LOG(LogTemp, Warning,TEXT("[Client] %s HP : %.1f / %.1f"),*GetName(), CurrentHP, MaxHP);
 }
 
+//클라에서 사망 상태 변경
+void AGradu_ProCharacter::OnRep_IsDead()
+{
+}
+
 //플레이어 사망 관리
 void AGradu_ProCharacter::Die()
 {
