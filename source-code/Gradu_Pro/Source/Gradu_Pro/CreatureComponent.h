@@ -32,5 +32,25 @@ public:
 	// 생물 종류
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Creature|Basic")
 	ECreatureSpecies Species = ECreatureSpecies::Unknown;
+	// 최대 체력
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Creature|Health",
+		meta = (ClampMin = "1.0"))
+	float MaxHealth = 100.0f;
 
+	// 데미지 적용
+	void ApplyDamage(float DamageAmount);
+
+	// 현재 체력 반환
+	float GetCurrentHealth() const;
+
+	// 사망 여부 반환
+	bool IsDead() const;
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	// 현재 체력
+	UPROPERTY(VisibleInstanceOnly, Category = "Creature|Health")
+	float CurrentHealth = 0.0f;
 };

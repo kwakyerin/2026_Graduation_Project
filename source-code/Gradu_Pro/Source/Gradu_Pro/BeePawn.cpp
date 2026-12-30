@@ -59,7 +59,7 @@ ABeePawn::ABeePawn()
 float ABeePawn::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
     //서버에서 데미지처리
-    if (!HasAuthority())
+    if (!HasAuthority() || !IsValid(CreatureComponent.Get()))
     {
         return 0.0f;
     }
@@ -67,14 +67,16 @@ float ABeePawn::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, 
     //부모 클래스 데미지 처리
     float ActualDamage = Super::TakeDamage(DamageAmount,DamageEvent,EventInstigator,DamageCauser);
 
-    //현재 체력 감소
-    CurrentHealth = FMath::Clamp(CurrentHealth - ActualDamage,0.0f,MaxHealth);
+    // 생물 공통 컴포넌트에서 체력 감소
+    CreatureComponent->ApplyDamage(ActualDamage);
 
-    //피격 후 체력 확인
-    UE_LOG(LogTemp, Warning,TEXT("[SERVER][BEE] Damage=%.1f | HP=%.1f"),ActualDamage, CurrentHealth);
+    // 피격 후 체력 확인
+    UE_LOG(LogTemp, Warning,
+        TEXT("[SERVER][BEE] Damage=%.1f | HP=%.1f"),
+        ActualDamage, CreatureComponent->GetCurrentHealth());
 
     //hp 0일때 사라짐
-    if (CurrentHealth <= 0.0f)
+    if (CreatureComponent->IsDead())
     {
         UE_LOG(LogTemp, Warning,TEXT("[SERVER][BEE] Dead : %s"), *GetName());
         Destroy();
@@ -88,11 +90,14 @@ void ABeePawn::BeginPlay()
 {
 	Super::BeginPlay();
 
-    //서버에서 체력 초기화하기
-    if (HasAuthority())
+    // 서버에서 초기 체력 확인
+    if (HasAuthority() && IsValid(CreatureComponent.Get()))
     {
-        CurrentHealth = MaxHealth;
-        UE_LOG(LogTemp, Warning,TEXT("[SERVER][BEE] Name=%s | HP=%.1f/%.1f"),*GetName(),CurrentHealth,MaxHealth);
+        UE_LOG(LogTemp, Warning,
+            TEXT("[SERVER][BEE] Name=%s | HP=%.1f/%.1f"),
+            *GetName(),
+            CreatureComponent->GetCurrentHealth(),
+            CreatureComponent->MaxHealth);
     }
 	
 }
