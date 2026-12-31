@@ -61,6 +61,9 @@ AGradu_ProCharacter::AGradu_ProCharacter()
 //화물 상호작용(e키 잘 작동하는지 먼저 확인)
 void AGradu_ProCharacter::InteractCargo()
 {
+	//죽으면 화물 상호작용X
+	if (bIsDead) return;
+
 	UE_LOG(LogTemp, Warning,TEXT("[%s] InteractCargo | Character=%s"),HasAuthority() ? TEXT("SERVER") : TEXT("CLIENT"),
 		*GetName());
 
@@ -370,6 +373,9 @@ void AGradu_ProCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 
 void AGradu_ProCharacter::Server_InteractCargo_Implementation()
 {
+	//죽으면 화물 상호작용X
+	if (bIsDead) return;
+
 	//들고 있는 상태면 내려놓기
 	if (CarriedCargo)
 	{
@@ -508,6 +514,9 @@ void AGradu_ProCharacter::Fire()
 
 void AGradu_ProCharacter::Server_Fire_Implementation(FVector_NetQuantize TargetLocation)
 {
+	//죽었을 때 발사X
+	if (bIsDead) return;
+
 	// 화물 운반 중 발사 불가능
 	if (CarriedCargo != nullptr)
 	{
@@ -541,6 +550,9 @@ void AGradu_ProCharacter::Server_Fire_Implementation(FVector_NetQuantize TargetL
 //조준 설정
 void AGradu_ProCharacter::StartAiming()
 {
+	//죽었을 때 에임X
+	if (bIsDead)return;
+
 	if (CarriedCargo != nullptr)
 	{
 		UE_LOG(LogTemp, Warning,TEXT("[%s] Aim Blocked - Carrying Cargo"),HasAuthority() ? TEXT("SERVER") : TEXT("CLIENT"));
