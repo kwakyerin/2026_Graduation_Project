@@ -42,7 +42,6 @@ ABeePawn::ABeePawn()
     FlightMovement->SetUpdatedComponent(CollisionSphere);
 
     // 테스트용 값
-    FlightMovement->MaxSpeed = 300.0f;
     FlightMovement->Acceleration = 600.0f;
     FlightMovement->Deceleration = 600.0f;
 
@@ -52,8 +51,31 @@ ABeePawn::ABeePawn()
     // 생물 종류 설정
     CreatureComponent->Species = ECreatureSpecies::Bee;
 
+    // 초기 배회 속도 설정
+    ApplyFlightSpeed(false);
+
     AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
     AIControllerClass = ABeeAIController::StaticClass();
+}
+
+// 행동에 따른 비행 속도 변경
+void ABeePawn::ApplyFlightSpeed(bool bSprint)
+{
+    if (!IsValid(FlightMovement) ||
+        !IsValid(CreatureComponent.Get()))
+    {
+        return;
+    }
+
+    // 질주 여부에 따라 최대 이동 속도 변경
+    if (bSprint)
+    {
+        FlightMovement->MaxSpeed = CreatureComponent->SprintSpeed;
+    }
+    else
+    {
+        FlightMovement->MaxSpeed = CreatureComponent->WanderSpeed;
+    }
 }
 
 float ABeePawn::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)

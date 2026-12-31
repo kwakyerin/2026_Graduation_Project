@@ -10,6 +10,8 @@
 #include "Gradu_ProCharacter.h"
 #include "GameFramework/PlayerController.h"
 
+#include "BeePawn.h"
+
 
 
 void ABeeAIController::GatherDecisionContext()
@@ -119,6 +121,14 @@ void ABeeAIController::ApplyDecisionToBlackboard()
         SelectedCandidate.ActionId = FName(TEXT("Wander"));
         SelectedCandidate.Score = WanderScore;
         SelectedCandidate.bCanRun = true;
+    }
+    // 선택된 행동에 따라 이동 속도 변경
+    if (ABeePawn* Bee = Cast<ABeePawn>(GetPawn()))
+    {
+        const bool bSprint =
+            SelectedCandidate.ActionId == FName(TEXT("ApproachHoney"));
+
+        Bee->ApplyFlightSpeed(bSprint);
     }
 
     // Blackboard 변경 알림 일시 중지

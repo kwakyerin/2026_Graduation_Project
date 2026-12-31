@@ -37,6 +37,24 @@ public:
 		meta = (ClampMin = "1.0"))
 	float MaxHealth = 100.0f;
 
+	// 배회 속도
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+		Category = "Creature|Movement",
+		meta = (ClampMin = "0.0"))
+	float WanderSpeed = 300.0f;
+
+	// 질주 속도 (추적, 도망)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+		Category = "Creature|Movement",
+		meta = (ClampMin = "0.0"))
+	float SprintSpeed = 500.0f;
+
+	// 공격력
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+		Category = "Creature|Combat",
+		meta = (ClampMin = "0.0"))
+	float AttackDamage = 0.0f;
+
 	// 데미지 적용
 	void ApplyDamage(float DamageAmount);
 

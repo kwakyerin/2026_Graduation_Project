@@ -35,6 +35,9 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bee")
 	TObjectPtr<UCreatureComponent> CreatureComponent;
 
+	// 행동에 따른 비행 속도 변경
+	void ApplyFlightSpeed(bool bSprint);
+
 	//HP 처리
 	virtual float TakeDamage(float DamageAmount,struct FDamageEvent const& DamageEvent,AController* EventInstigator,
 		AActor* DamageCauser) override;
