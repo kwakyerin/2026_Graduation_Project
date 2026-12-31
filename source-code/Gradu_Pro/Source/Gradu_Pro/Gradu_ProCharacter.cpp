@@ -662,14 +662,21 @@ void AGradu_ProCharacter::Respawn()
 
 	CurrentHP = MaxHP;
 	bIsDead = false;
+	bIsInvincible = true;
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 
 	UE_LOG(LogTemp, Warning, TEXT("[SERVER] %s respawned."), *GetName());
+	//무적상태 타이머 
+	GetWorldTimerManager().SetTimer(InvincibleTimerHandle, this, &AGradu_ProCharacter::EndInvincibility, InvincibleDuration, false);
 }
 
 //무적상태 종료
 void AGradu_ProCharacter::EndInvincibility()
 {
+	if (!HasAuthority()) return;
+	bIsInvincible = false;
+
+	UE_LOG(LogTemp, Warning, TEXT("[SERVER] %s invincibility ended."), *GetName());
 }
 
 //체력감소 관리
