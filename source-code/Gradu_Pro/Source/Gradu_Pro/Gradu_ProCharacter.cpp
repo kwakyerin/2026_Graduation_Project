@@ -379,29 +379,7 @@ void AGradu_ProCharacter::Server_InteractCargo_Implementation()
 	//들고 있는 상태면 내려놓기
 	if (CarriedCargo)
 	{
-		ACargoActor* Cargo = CarriedCargo;
-
-		//플레이어랑 분리
-		Cargo->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
-
-		//플레이어 앞에 내려놓기(임시)
-		FVector DropLocation =GetActorLocation()+GetActorForwardVector() * 150.f;
-
-		DropLocation.Z -= 42.f;
-
-		Cargo->SetActorLocation(DropLocation);
-
-		//운반 상태 및 소유권 해제
-		Cargo->SetIsCarried(false);
-		Cargo->SetOwner(nullptr);
-
-		//물리 활성화
-		Cargo->SetCargoPhysicsEnabled(true);
-
-		CarriedCargo = nullptr;
-
-		UE_LOG(LogTemp, Warning,TEXT("[SERVER] Cargo Dropped"));
-
+		DropCargo();
 		return;
 	}
 
@@ -474,6 +452,29 @@ bool AGradu_ProCharacter::IsCarryingHoney() const
 void AGradu_ProCharacter::DropCargo()
 {
 	if (!HasAuthority() || !IsValid(CarriedCargo))return;
+
+	ACargoActor* Cargo = CarriedCargo;
+
+	//플레이어랑 분리
+	Cargo->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+
+	//플레이어 앞에 내려놓기(임시)
+	FVector DropLocation = GetActorLocation() + GetActorForwardVector() * 150.f;
+
+	DropLocation.Z -= 42.f;
+
+	Cargo->SetActorLocation(DropLocation);
+
+	//운반 상태 및 소유권 해제
+	Cargo->SetIsCarried(false);
+	Cargo->SetOwner(nullptr);
+
+	//물리 활성화
+	Cargo->SetCargoPhysicsEnabled(true);
+
+	CarriedCargo = nullptr;
+
+	UE_LOG(LogTemp, Warning, TEXT("[SERVER] Cargo Dropped"));
 }
 
 //여기서부터 발사체 설정
