@@ -85,6 +85,9 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_InteractCargo();
 
+private:
+	void DropCargo();
+
 protected:
 
 	// 현재 들고 있는 화물

@@ -470,6 +470,12 @@ bool AGradu_ProCharacter::IsCarryingHoney() const
 	return IsValid(CarriedCargo) && CarriedCargo->ActorHasTag(FName(TEXT("Honey")));
 }
 
+//화물 내려놓기(소유권 해제)
+void AGradu_ProCharacter::DropCargo()
+{
+	if (!HasAuthority() || !IsValid(CarriedCargo))return;
+}
+
 //여기서부터 발사체 설정
 void AGradu_ProCharacter::Fire()
 {
@@ -627,7 +633,7 @@ void AGradu_ProCharacter::OnRep_IsDead()
 	UE_LOG(LogTemp, Warning, TEXT("[Client] %s IsDead : %d"), *GetName(), bIsDead);
 }
 
-//플레이어 사망 관리
+//플레이어 사망 관리(강제로 화물 소유권 박탈)
 void AGradu_ProCharacter::Die()
 {
 	bIsDead = true;
