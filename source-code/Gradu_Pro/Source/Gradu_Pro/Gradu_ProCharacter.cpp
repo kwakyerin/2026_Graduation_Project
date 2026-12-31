@@ -449,7 +449,7 @@ bool AGradu_ProCharacter::IsCarryingHoney() const
 }
 
 //화물 내려놓기(소유권 해제)
-void AGradu_ProCharacter::DropCargo()
+void AGradu_ProCharacter::DropCargo(bool bDeathDrop)
 {
 	if (!HasAuthority() || !IsValid(CarriedCargo))return;
 
@@ -458,12 +458,13 @@ void AGradu_ProCharacter::DropCargo()
 	//플레이어랑 분리
 	Cargo->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 
-	//플레이어 앞에 내려놓기(임시)
-	FVector DropLocation = GetActorLocation() + GetActorForwardVector() * 150.f;
-
-	DropLocation.Z -= 42.f;
-
-	Cargo->SetActorLocation(DropLocation);
+	if(!bDeathDrop)
+	{
+		//플레이어 앞에 내려놓기(임시)
+		FVector DropLocation = GetActorLocation() + GetActorForwardVector() * 150.f;
+		DropLocation.Z -= 42.f;
+		Cargo->SetActorLocation(DropLocation);
+	}
 
 	//운반 상태 및 소유권 해제
 	Cargo->SetIsCarried(false);
@@ -638,6 +639,12 @@ void AGradu_ProCharacter::OnRep_IsDead()
 void AGradu_ProCharacter::Die()
 {
 	bIsDead = true;
+
+	//죽으면 화물 내려놓기
+	if (CarriedCargo)
+	{
+		DropCargo(true);
+	}
 
 	GetCharacterMovement()->StopMovementImmediately();
 	GetCharacterMovement()->DisableMovement();

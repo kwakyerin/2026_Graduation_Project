@@ -86,7 +86,8 @@ public:
 	void Server_InteractCargo();
 
 private:
-	void DropCargo();
+	//화물 내려놓기
+	void DropCargo(bool bDeathDrop = false);
 
 protected:
 
