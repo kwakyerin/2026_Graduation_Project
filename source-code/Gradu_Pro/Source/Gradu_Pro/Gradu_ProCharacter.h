@@ -210,10 +210,18 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_IsDead)
 	bool bIsDead = false;
 
+	//무적 지속시간=3초
+	UPROPERTY(EditDefaultsOnly, Category = "Health")
+	float InvincibleDuration = 3.0f;
+
+	bool bIsInvincible = false; //무적상태 여부
+
 	void Die();
 	void Respawn();
+	void EndInvincibility();
 
-	FTimerHandle RespawnTimerHandle;
+	FTimerHandle RespawnTimerHandle; //부활 타이머
+	FTimerHandle InvincibleTimerHandle; //무적 타이머
 
 public:
 	UFUNCTION(BlueprintPure, Category = "Health")

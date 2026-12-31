@@ -667,6 +667,11 @@ void AGradu_ProCharacter::Respawn()
 	UE_LOG(LogTemp, Warning, TEXT("[SERVER] %s respawned."), *GetName());
 }
 
+//무적상태 종료
+void AGradu_ProCharacter::EndInvincibility()
+{
+}
+
 //체력감소 관리
 void AGradu_ProCharacter::ReduceHP(float Damage)
 {
