@@ -675,7 +675,7 @@ void AGradu_ProCharacter::EndInvincibility()
 //체력감소 관리
 void AGradu_ProCharacter::ReduceHP(float Damage)
 {
-	if (bIsDead || !HasAuthority()) return;
+	if (bIsDead || !HasAuthority()|| bIsInvincible) return;
 
 	if (Damage <= 0.0f) return;
 
