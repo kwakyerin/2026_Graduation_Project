@@ -55,6 +55,24 @@ public:
 		meta = (ClampMin = "0.0"))
 	float AttackDamage = 0.0f;
 
+	// 후각 반응도
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+		Category = "Creature|Response",
+		meta = (ClampMin = "0.0", ClampMax = "100.0"))
+	float OlfactoryResponse = 0.0f;
+
+	// 시각 반응도
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+		Category = "Creature|Response",
+		meta = (ClampMin = "0.0", ClampMax = "100.0"))
+	float VisualResponse = 0.0f;
+
+	// 진동 반응도
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly,
+		Category = "Creature|Response",
+		meta = (ClampMin = "0.0", ClampMax = "100.0"))
+	float VibrationResponse = 0.0f;
+
 	// 데미지 적용
 	void ApplyDamage(float DamageAmount);
 
