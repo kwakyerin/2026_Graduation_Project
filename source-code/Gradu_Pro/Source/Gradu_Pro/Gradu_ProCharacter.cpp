@@ -369,6 +369,9 @@ void AGradu_ProCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 
 	//플레이어 사망상태 복제
 	DOREPLIFETIME(AGradu_ProCharacter, bIsDead);
+
+	//플레이어 무적상태 복제
+	DOREPLIFETIME(AGradu_ProCharacter, bIsInvincible);
 }
 
 void AGradu_ProCharacter::Server_InteractCargo_Implementation()
@@ -635,9 +638,10 @@ void AGradu_ProCharacter::OnRep_IsDead()
 	UE_LOG(LogTemp, Warning, TEXT("[Client] %s IsDead : %d"), *GetName(), bIsDead);
 }
 
-//클라에서 무적상태 변경할 때 호출
+//클라에서 무적상태 변경할 때 호출(1=무적/0=무적X)
 void AGradu_ProCharacter::OnRep_IsInvincible()
 {
+	UE_LOG(LogTemp, Warning, TEXT("[Client] %s IsInvincible : %d"), *GetName(), bIsInvincible);
 }
 
 //플레이어 사망 관리(강제로 화물 소유권 박탈)
