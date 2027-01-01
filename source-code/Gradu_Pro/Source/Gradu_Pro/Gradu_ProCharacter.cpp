@@ -635,6 +635,11 @@ void AGradu_ProCharacter::OnRep_IsDead()
 	UE_LOG(LogTemp, Warning, TEXT("[Client] %s IsDead : %d"), *GetName(), bIsDead);
 }
 
+//클라에서 무적상태 변경할 때 호출
+void AGradu_ProCharacter::OnRep_IsInvincible()
+{
+}
+
 //플레이어 사망 관리(강제로 화물 소유권 박탈)
 void AGradu_ProCharacter::Die()
 {

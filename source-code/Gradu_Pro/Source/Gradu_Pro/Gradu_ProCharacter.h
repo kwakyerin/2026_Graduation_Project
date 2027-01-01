@@ -214,7 +214,12 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Health")
 	float InvincibleDuration = 3.0f;
 
+	//무적상태 동기화
+	UPROPERTY(ReplicatedUsing = OnRep_IsInvincible)
 	bool bIsInvincible = false; //무적상태 여부
+
+	UFUNCTION()
+	void OnRep_IsInvincible();
 
 	void Die();
 	void Respawn();
